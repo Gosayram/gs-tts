@@ -35,6 +35,39 @@ enum Cmd {
         #[arg(long, default_value_t = clean::MAX_DUR)]
         max_dur: f64,
     },
+    /// Build a LJSpeech-style dataset from raw audiobooks (Silero VAD + Whisper ASR)
+    BuildDataset {
+        /// Folder with source audio (.mp3/.m4b/.wav/.flac/.ogg)
+        #[arg(long, default_value = "raw_books")]
+        input: PathBuf,
+        /// Output folder (wavs/ + metadata.csv + gs_metadata.csv)
+        #[arg(long, default_value = "dataset_out")]
+        out: PathBuf,
+        /// Speaker name for gs_metadata.csv
+        #[arg(long, default_value = "speaker")]
+        speaker: String,
+        /// Output sample rate, Hz
+        #[arg(long, default_value_t = 24000)]
+        target_sr: u32,
+        /// Minimum clip duration, sec
+        #[arg(long, default_value_t = 2.0)]
+        min_dur: f64,
+        /// Maximum clip duration, sec
+        #[arg(long, default_value_t = 12.0)]
+        max_dur: f64,
+        /// Silence padding on clip edges, ms
+        #[arg(long, default_value_t = 150)]
+        pad_ms: usize,
+        /// Silero VAD v5 ONNX model (downloaded on first run)
+        #[arg(long, default_value = "work/models/silero_vad.onnx")]
+        vad_model: PathBuf,
+        /// whisper.cpp ggml model (downloaded on first run)
+        #[arg(long, default_value = "work/models/ggml-large-v3-turbo-q5_0.bin")]
+        whisper_model: PathBuf,
+        /// ASR language
+        #[arg(long, default_value = "ru")]
+        language: String,
+    },
 }
 
 fn main() -> anyhow::Result<()> {
@@ -53,6 +86,44 @@ fn main() -> anyhow::Result<()> {
                 s.kept,
                 s.rejected,
                 s.out_dir.join("rejected.jsonl").display()
+            );
+        }
+        Cmd::BuildDataset {
+            input,
+            out,
+            speaker,
+            target_sr,
+            min_dur,
+            max_dur,
+            pad_ms,
+            vad_model,
+            whisper_model,
+            language,
+        } => {
+            gs_tts::build_dataset::download_file(
+                &vad_model,
+                "https://github.com/snakers4/silero-vad/raw/master/src/silero_vad/data/silero_vad.onnx",
+            )?;
+            gs_tts::build_dataset::download_file(
+                &whisper_model,
+                "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo-q5_0.bin",
+            )?;
+            let opts = gs_tts::build_dataset::BuildOptions {
+                input_dir: input,
+                out_dir: out,
+                speaker,
+                target_sr,
+                min_dur,
+                max_dur,
+                pad_ms,
+                vad_model,
+                whisper_model,
+                language,
+            };
+            let s = gs_tts::build_dataset::build_dataset(&opts)?;
+            println!(
+                "kept {}, rejected {}, total {:.2} h",
+                s.kept, s.rejected, s.hours
             );
         }
     }

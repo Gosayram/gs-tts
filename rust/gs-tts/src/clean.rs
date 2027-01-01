@@ -101,6 +101,11 @@ fn write_wav(path: &Path, wave: &[f32], sr: u32) {
     writer.finalize().expect("wav finalized");
 }
 
+/// Public wav writer shared with the dataset builder.
+pub fn write_wav_file(path: &Path, wave: &[f32], sr: u32) {
+    write_wav(path, wave, sr);
+}
+
 pub struct CleanSummary {
     pub kept: usize,
     pub rejected: usize,
