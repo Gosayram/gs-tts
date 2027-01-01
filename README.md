@@ -43,10 +43,10 @@ macOS (Apple Silicon) and Linux/NVIDIA.
 | `ruslan` | large corpus | CC-BY-NC-SA | **no** | blocked by policy |
 | `balalaika` | large corpus | CC-BY-NC-ND | **no** | blocked by policy |
 
-A new dataset is a single `DatasetSpec` entry in `src/gs_tts/registry.py`. The policy
-is fail-closed: NC/ND and "other/unknown" stop the download; the HF card license is
-checked together with the registry entry, a mismatch prints a warning. Alternative
-engines — [docs/tts-engines.md](docs/tts-engines.md).
+A new dataset is a single `DatasetSpec` entry in `src/gs_tts/registry.py`. The policy has
+two modes: commercial (default) is fail-closed — NC/ND and "other/unknown" stop the
+download; personal non-commercial (`--personal`) allows NC sets (`ruslan`, `golos-opus`) —
+keep the model private. Alternative engines — [docs/tts-engines.md](docs/tts-engines.md).
 
 ## Quick start
 

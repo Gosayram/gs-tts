@@ -43,10 +43,10 @@ macOS (Apple Silicon) и Linux/NVIDIA.
 | `ruslan` | большой корпус | CC-BY-NC-SA | **нет** | заблокирован политикой |
 | `balalaika` | большой корпус | CC-BY-NC-ND | **нет** | заблокирован политикой |
 
-Новый датасет — одна запись `DatasetSpec` в `src/gs_tts/registry.py`. Политика fail-closed:
-NC/ND и «other/unknown» останавливают скачивание; лицензия из карточки HF проверяется вместе
-с записью реестра, расхождение даёт предупреждение. Альтернативные движки синтеза —
-[docs/tts-engines.md](docs/tts-engines.md).
+Новый датасет — одна запись `DatasetSpec` в `src/gs_tts/registry.py`. Политика — два режима:
+commercial (по умолчанию) — fail-closed, NC/ND и «other/unknown» останавливают скачивание;
+личный некоммерческий — флаг `--personal` разрешает NC-наборы (`ruslan`, `golos-opus`),
+модель держите приватной. Альтернативные движки синтеза — [docs/tts-engines.md](docs/tts-engines.md).
 
 ## Быстрый старт
 

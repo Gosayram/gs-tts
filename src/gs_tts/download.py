@@ -85,14 +85,15 @@ def download_dataset(
     out_csv: Path,
     min_dur: float = 1.0,
     max_dur: float = 15.0,
+    commercial: bool = True,
 ) -> str:
     """License → pin by commit → download → filter → metadata.csv. Returns a summary."""
     spec = DATASETS[key]
     if not spec.repo:
         raise RuntimeError(f"{key}: external source — {spec.note}")
     card = _card_license(spec.repo)
-    ensure_allowed(spec.license, key)
-    ensure_allowed(card, f"{key} (HF card)")
+    ensure_allowed(spec.license, key, commercial)
+    ensure_allowed(card, f"{key} (HF card)", commercial)
     if card and card.strip().lower() != spec.license.strip().lower():
         print(f"warning: card says {card!r}, registry says {spec.license!r} — check the terms")
     local = data_root / key

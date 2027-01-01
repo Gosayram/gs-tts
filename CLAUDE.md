@@ -15,8 +15,10 @@
 
 ## Правила
 
-- Лицензии fail-closed: NC/ND/unknown → отказ в `registry.ensure_allowed`. Изменение политики
-  политики делайте вместе с тестом в `tests/test_registry.py`.
+- Лицензии — два режима: commercial (по умолчанию) запрещает NC/ND/unknown; personal
+  (`--personal` в download, некоммерческое личное пользование) разрешает NC/ND (ruslan,
+  golos), unknown запрещён и там. Изменение политики делайте вместе с тестом
+  в `tests/test_registry.py`.
 - Причины брака — стабильные английские ключи (`bad_duration`, `duration_out_of_range`,
   `empty_text`, `silent`, `clipping`, `unsupported_format` в Python, `decode_error` в Rust).
 - Язык: код, комментарии, docstring и сообщения CLI — английский по умолчанию;

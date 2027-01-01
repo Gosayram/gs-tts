@@ -27,6 +27,8 @@ def build_parser() -> argparse.ArgumentParser:
     d.add_argument("--dataset", choices=sorted(DATASETS), default="dialogs")
     d.add_argument("--speaker", action="append", help="voice code from the registry (repeatable)")
     d.add_argument("--emotion", action="append", help="emotion in the metadata (repeatable)")
+    d.add_argument("--personal", action="store_true",
+                   help="personal non-commercial mode: NC licenses (ruslan, golos…) are allowed")
     d.add_argument("--min-dur", type=float, default=1.0)
     d.add_argument("--max-dur", type=float, default=15.0)
     d.add_argument("--data", default="data")
@@ -120,9 +122,10 @@ def run_download(
     out: str,
     min_dur: float = 1.0,
     max_dur: float = 15.0,
+    commercial: bool = True,
 ) -> None:
     summary = dl_mod.download_dataset(
-        dataset, speakers, emotions, Path(data), Path(out), min_dur, max_dur
+        dataset, speakers, emotions, Path(data), Path(out), min_dur, max_dur, commercial
     )
     print(summary)
 
@@ -163,7 +166,12 @@ def run_speak(model: str, voice: str, text: str, out: str) -> None:
 def cmd_download(args: argparse.Namespace) -> None:
     speakers = set(args.speaker) if args.speaker else {"M"}
     emotions = set(args.emotion) if args.emotion else {"neutral"}
-    run_download(args.dataset, speakers, emotions, args.data, args.out, args.min_dur, args.max_dur)
+    if args.personal:
+        print("personal mode: NC licenses allowed — keep the model private")
+    run_download(
+        args.dataset, speakers, emotions, args.data, args.out,
+        args.min_dur, args.max_dur, commercial=not args.personal,
+    )
 
 
 def cmd_base(args: argparse.Namespace) -> None:

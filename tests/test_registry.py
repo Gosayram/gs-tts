@@ -33,6 +33,16 @@ def test_registry_blocked_entries_raise() -> None:
         ensure_allowed("unknown", "sova")  # license not stated
 
 
+def test_personal_mode_allows_nc_but_not_unknown() -> None:
+    assert is_allowed(DATASETS["ruslan"].license, commercial=False)  # CC-BY-NC-SA for personal use
+    assert is_allowed(DATASETS["golos-opus"].license, commercial=False)
+    assert not is_allowed(DATASETS["sova"].license, commercial=False) is False  # cc-by passes both modes
+    assert not is_allowed(DATASETS["biggest-ru-book"].license, commercial=False)  # unknown stays blocked
+    ensure_allowed(DATASETS["ruslan"].license, "ruslan", commercial=False)  # no raise
+    with pytest.raises(LicenseBlocked):
+        ensure_allowed(DATASETS["ruslan"].license, "ruslan")  # default mode still blocks
+
+
 def test_apache_and_permissive_sources_allowed() -> None:
     for key in (
         "tonebooks", "tonewebinars", "espeech-webinars",

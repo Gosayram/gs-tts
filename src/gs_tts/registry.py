@@ -39,23 +39,31 @@ class DatasetSpec:
     note: str = ""
 
 
-def is_allowed(license_id: str | None) -> bool:
-    """True if the license explicitly permits commercial use and derivatives."""
+def is_allowed(license_id: str | None, commercial: bool = True) -> bool:
+    """True if the license permits the intended use.
+
+    commercial=True (default): NC/ND and unknown licenses fail.
+    commercial=False (personal use): NC/ND licenses pass — the model stays private;
+    unknown licenses still fail, provenance matters regardless of the use mode.
+    """
     if not license_id:
         return False
     lic = license_id.strip().lower()
     if lic in _UNKNOWN:
         return False
     tokens = set(lic.replace("-", " ").replace("_", " ").split())
-    return not _NC_ND & tokens
+    if commercial and (_NC_ND & tokens):
+        return False
+    return True
 
 
-def ensure_allowed(license_id: str | None, what: str) -> None:
-    """Refuse to work with a dataset whose license is bad or unknown."""
+def ensure_allowed(license_id: str | None, what: str, commercial: bool = True) -> None:
+    """Refuse to work with a dataset whose license does not fit the use mode."""
     if license_id is None:
         raise LicenseBlocked(f"{what}: license is not stated — review the source card manually")
-    if not is_allowed(license_id):
-        raise LicenseBlocked(f"{what}: license {license_id!r} is blocked by policy (NC/ND/unknown)")
+    if not is_allowed(license_id, commercial):
+        hint = "" if commercial else " (unknown source — verify manually)"
+        raise LicenseBlocked(f"{what}: license {license_id!r} does not fit this use mode{hint}")
 
 
 DATASETS: dict[str, DatasetSpec] = {
