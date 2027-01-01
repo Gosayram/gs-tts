@@ -6,7 +6,7 @@
 ## Команды
 
 - `uv sync` — лёгкий venv; `uv run pytest`; `uv run ruff check --fix .`; `uv run ruff format .`; `uv run mypy src tests`
-- Rust (`rust/gs-tts`): `cargo test`; `cargo fmt`; `cargo clippy --all-targets` — горячие пути конвейера здесь
+- Rust (`rust/gs-tts`): `cargo fmt --check`; `cargo clippy --all-targets -- -D warnings`; `cargo test` — CI runs all three
 - Тяжёлое — extras: `uv sync --extra train` (torch-стек), `--extra onnx` (инференс).
 - **Не импортируйте torch в `src/gs_tts/`**: чистый venv, тесты и CI не должны его требовать.
   Очистка живёт на numpy + soundfile, обучение вызывается через CLI-обёртки.
@@ -16,10 +16,11 @@
 - Лицензии fail-closed: NC/ND/unknown → отказ в `registry.ensure_allowed`. Изменение политики
   политики делайте вместе с тестом в `tests/test_registry.py`.
 - Причины брака — стабильные английские ключи (`bad_duration`, `duration_out_of_range`,
-  `empty_text`, `silent`, `clipping`, `unsupported_format` в Python, `decode_error` в Rust);
-  сообщения пользователю — по-русски.
-- Языки: тяжёлая обработка данных — в Rust (`rust/gs-tts`); Python остаётся только для
-  обучения и текстового фронтенда tiny-voca-ru, вызовы — subprocess с файловым/JSON-интерфейсом.
+  `empty_text`, `silent`, `clipping`, `unsupported_format` в Python, `decode_error` в Rust).
+- Язык: код, комментарии, docstring, сообщения CLI и доки — английский по умолчанию;
+  README.md — английский, русский перевод в README.ru.md, держите их синхронно.
+- Языки процессов: тяжёлая обработка данных — в Rust (`rust/gs-tts`); Python остаётся только
+  для обучения и текстового фронтенда tiny-voca-ru, вызовы — subprocess с файловым/JSON-интерфейсом.
 - Рабочий `metadata.csv`: колонки `audio,text,speaker`, UTF-8, разделитель запятая; пути аудио
   относительны переданного audio-root.
 - Путь шагов: `work/metadata.csv` → `work/clean/` → `work/prepared` → `work/run` → `work/onnx`.
