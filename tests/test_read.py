@@ -26,12 +26,12 @@ def test_overlay_applies_pack(tmp_path: Path) -> None:
 
 
 def test_overlay_rejects_unreadable_latin() -> None:
-    with pytest.raises(RuntimeError, match="replace-правило"):
+    with pytest.raises(RuntimeError, match="replace rule"):
         overlay("Hello world", None, "lite")
 
 
 def test_report_markdown() -> None:
     rows = overlay("Стоп.", None, "lite")
     table = report(rows)
-    assert table.startswith("| # | кусок | чтение | IPA | пауза, мс |")
+    assert table.startswith("| # | piece | said | IPA | pause ms |")
     assert "| `.` |" in table

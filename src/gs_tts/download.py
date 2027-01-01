@@ -1,4 +1,4 @@
-"""Проверка лицензии, скачивание с Hugging Face и отбор фраз в work/metadata.csv."""
+"""License check, Hugging Face download and phrase filtering into work/metadata.csv."""
 
 from __future__ import annotations
 
@@ -27,7 +27,7 @@ def filter_rows(
     min_dur: float = 1.0,
     max_dur: float = 15.0,
 ) -> Selection:
-    """Отбирает фразы по голосу, эмоции и длительности; причины пропуска — стабильные ключи."""
+    """Select phrases by voice, emotion and duration; skip reasons are stable keys."""
     good: list[dict[str, str]] = []
     skipped: dict[str, int] = {}
 
@@ -36,7 +36,7 @@ def filter_rows(
 
     for r in rows:
         if spec.speaker_col and speakers and r.get(spec.speaker_col) not in speakers:
-            continue  # другой голос — не брак, не считаем
+            continue  # another voice — not a defect, not counted
         if spec.emotion_col and emotions and r.get(spec.emotion_col, "") not in emotions:
             continue
         if spec.duration_col:
@@ -57,7 +57,7 @@ def filter_rows(
 
 
 def write_metadata(rows: list[dict[str, str]], spec: DatasetSpec, out_csv: Path) -> int:
-    """Пишет рабочий metadata.csv: колонки audio,text,speaker."""
+    """Write the working metadata.csv: audio,text,speaker columns."""
     speakers = spec.speaker_map or {}
     out_csv.parent.mkdir(parents=True, exist_ok=True)
     with out_csv.open("w", encoding="utf-8", newline="") as f:
@@ -86,39 +86,37 @@ def download_dataset(
     min_dur: float = 1.0,
     max_dur: float = 15.0,
 ) -> str:
-    """Лицензия → пин по коммиту → скачивание → фильтр → metadata.csv. Возвращает сводку."""
+    """License → pin by commit → download → filter → metadata.csv. Returns a summary."""
     spec = DATASETS[key]
     if not spec.repo:
-        raise RuntimeError(f"{key}: внешний источник — {spec.note}")
+        raise RuntimeError(f"{key}: external source — {spec.note}")
     card = _card_license(spec.repo)
     ensure_allowed(spec.license, key)
-    ensure_allowed(card, f"{key} (карточка HF)")
+    ensure_allowed(card, f"{key} (HF card)")
     if card and card.strip().lower() != spec.license.strip().lower():
-        print(
-            f"предупреждение: в карточке {card!r}, в реестре {spec.license!r} — проверьте условия"
-        )
+        print(f"warning: card says {card!r}, registry says {spec.license!r} — check the terms")
     local = data_root / key
     info = HfApi().dataset_info(spec.repo)
-    # shortcut: качаем весь репозиторий (~5,6 ГБ) — имена файлов под фильтр
-    # по голосу не гарантированы; уточните раскладку и добавьте allow_patterns
+    # shortcut: download the whole repo (~5.6 GB) — file names are not guaranteed
+    # to allow per-voice filtering; verify the layout and add allow_patterns
     snapshot_download(spec.repo, repo_type="dataset", revision=info.sha, local_dir=local)
     meta = local / "metadata.csv"
     if not meta.exists():
         raise RuntimeError(
-            f"в {local} нет metadata.csv — посмотрите файлы репозитория и поправьте DatasetSpec"
+            f"no metadata.csv in {local} — inspect the repository files and fix the DatasetSpec"
         )
     with meta.open(encoding="utf-8-sig", newline="") as f:
         rows = list(csv.DictReader(f, delimiter=spec.delimiter))
     sel = filter_rows(rows, spec, speakers, emotions, min_dur, max_dur)
     if not sel.rows:
-        first = rows[0] if rows else "файл пуст"
-        raise RuntimeError(f"ничего не отобрано; пропущено: {sel.skipped}; первая строка: {first}")
+        first = rows[0] if rows else "file is empty"
+        raise RuntimeError(f"nothing selected; skipped: {sel.skipped}; first row: {first}")
     write_metadata(sel.rows, spec, out_csv)
     minutes = sum(float(r[spec.duration_col]) for r in sel.rows) / 60 if spec.duration_col else 0.0
-    return f"{key}: отобрано {len(sel.rows)} фраз (~{minutes:.0f} мин), пропущено: {sel.skipped}"
+    return f"{key}: selected {len(sel.rows)} phrases (~{minutes:.0f} min), skipped: {sel.skipped}"
 
 
 def fetch_base(out: Path) -> str:
-    """Базовая модель tiny-voca-ru + LICENSE/NOTICE для кредитов."""
+    """Base tiny-voca-ru model + LICENSE/NOTICE for the credits file."""
     snapshot_download(BASE_REPO, local_dir=out, allow_patterns=list(BASE_FILES))
-    return f"базовая модель и лицензии в {out}"
+    return f"base model and licenses in {out}"

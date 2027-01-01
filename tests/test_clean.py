@@ -31,7 +31,7 @@ def test_clean_flags_and_normalizes(tmp_path: Path) -> None:
     summary = clean_metadata(
         _metadata(tmp_path, ["good.wav", "loud.wav", "quiet.wav", "short.wav"]), tmp_path, out
     )
-    assert "очищено 1, отбраковано 3" in summary
+    assert "cleaned 1, rejected 3" in summary
     rejected = {
         r["id"]: r["reasons"]
         for r in (
@@ -50,4 +50,4 @@ def test_clean_flags_and_normalizes(tmp_path: Path) -> None:
 def test_unsupported_format(tmp_path: Path) -> None:
     (tmp_path / "voice.webm").write_bytes(b"\x1a\x45\xdf\xa3")
     summary = clean_metadata(_metadata(tmp_path, ["voice.webm"]), tmp_path, tmp_path / "clean")
-    assert "отбраковано 1" in summary
+    assert "rejected 1" in summary

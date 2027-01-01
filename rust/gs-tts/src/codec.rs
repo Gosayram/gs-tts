@@ -1,4 +1,4 @@
-//! Декодирование аудио в моно f32 через symphonia (MP3/WAV/FLAC/OGG, чистый Rust).
+//! Decoding audio to mono f32 via symphonia (MP3/WAV/FLAC/OGG, pure Rust).
 
 use anyhow::{Context, bail};
 use std::io::ErrorKind;
@@ -11,9 +11,10 @@ use symphonia::core::io::MediaSourceStream;
 use symphonia::core::meta::MetadataOptions;
 use symphonia::core::probe::Hint;
 
-/// Моно-волна и частота дискретизации файла.
+/// Mono waveform and sample rate of the file.
 pub fn decode_mono(path: &Path) -> anyhow::Result<(Vec<f32>, u32)> {
-    let src = std::fs::File::open(path).with_context(|| format!("не открыт {}", path.display()))?;
+    let src =
+        std::fs::File::open(path).with_context(|| format!("cannot open {}", path.display()))?;
     let mss = MediaSourceStream::new(Box::new(src), Default::default());
     let mut hint = Hint::new();
     if let Some(ext) = path.extension().and_then(|e| e.to_str()) {
@@ -30,7 +31,7 @@ pub fn decode_mono(path: &Path) -> anyhow::Result<(Vec<f32>, u32)> {
         .tracks()
         .iter()
         .find(|t| t.codec_params.codec != CODEC_TYPE_NULL)
-        .context("нет аудиодорожки")?;
+        .context("no audio track")?;
     let track_id = track.id;
     let mut decoder =
         symphonia::default::get_codecs().make(&track.codec_params, &DecoderOptions::default())?;
@@ -48,13 +49,13 @@ pub fn decode_mono(path: &Path) -> anyhow::Result<(Vec<f32>, u32)> {
         }
         let decoded = match decoder.decode(&packet) {
             Ok(d) => d,
-            Err(SymphoniaError::DecodeError(_)) => continue, // битый пакет — пропускаем
+            Err(SymphoniaError::DecodeError(_)) => continue, // skip damaged packets
             Err(e) => return Err(e.into()),
         };
         let spec = *decoded.spec();
         let channels = spec.channels.count();
         if channels == 0 {
-            bail!("пустая раскладка каналов");
+            bail!("empty channel layout");
         }
         sample_rate = spec.rate;
         let mut buf = SampleBuffer::<f32>::new(decoded.capacity() as u64, spec);
@@ -67,7 +68,7 @@ pub fn decode_mono(path: &Path) -> anyhow::Result<(Vec<f32>, u32)> {
         }
     }
     if sample_rate == 0 || mono.is_empty() {
-        anyhow::bail!("нет декодированных сэмплов");
+        anyhow::bail!("no decoded samples");
     }
     Ok((mono, sample_rate))
 }

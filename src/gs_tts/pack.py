@@ -1,14 +1,14 @@
-"""Языковой пакет: замены и произношения, применяемые до фронтенда tiny-voca-ru.
+"""Language pack: replacements and pronunciations applied before the tiny-voca-ru frontend.
 
-Формат packs/main.json:
+Format of packs/main.json:
 {
-  "replace": [["\\\\bLLM\\\\b", "эл-эл-эм"]],
-  "words":   {"дожил": "дож+ил", "gs-tts": "джи-эс-тэ-тэ-эс"}
+  "replace": [["\\\\bLLM\\\\b", "el el em"]],
+  "words":   {"дожил": "дож+ил", "gs-tts": "джи эс тэ тэ эс"}
 }
 
-``replace`` — regex → текст, до нормализации (бренды, латиница, аббревиатуры);
-``words`` — точное слово → чтение с «+» перед ударной гласной и «ё» там, где она читается.
-Слова применяются по границам слов, без учёта регистра, длинные ключи первыми.
+``replace`` — regex → text, applied before normalization (brands, Latin, abbreviations);
+``words`` — exact word → reading with «+» before the stressed vowel and «ё» where it is
+pronounced. Words are matched on word boundaries, case-insensitive, longest keys first.
 """
 
 from __future__ import annotations
@@ -37,27 +37,27 @@ class Pack:
 
 def _validate_reading(key: str, reading: str) -> None:
     if not any(c.lower() in VOWELS for c in reading):
-        raise ValueError(f"{key!r}: в чтении {reading!r} нет гласных")
+        raise ValueError(f"{key!r}: reading {reading!r} has no vowels")
     for after in re.findall(r"\+(.)", reading):
         if after.lower() not in VOWELS:
-            raise ValueError(f"{key!r}: «+» не перед гласной в {reading!r}")
+            raise ValueError(f"{key!r}: «+» is not before a vowel in {reading!r}")
 
 
 def load_pack(path: Path) -> Pack:
-    """Читает и валидирует JSON-пакет; ошибка правила — ValueError с именем ключа."""
+    """Read and validate a JSON pack; a bad rule raises ValueError with the key name."""
     data = json.loads(path.read_text(encoding="utf-8"))
     replaces: list[tuple[re.Pattern[str], str]] = []
     for pattern, value in data.get("replace", []):
         compiled = re.compile(pattern)
         if compiled.search(""):
-            raise ValueError(f"replace {pattern!r}: совпадение в пустой строке запрещено")
+            raise ValueError(f"replace {pattern!r}: matching an empty string is forbidden")
         replaces.append((compiled, value))
     words: dict[str, str] = {}
     for key, reading in data.get("words", {}).items():
         key = key.strip().lower()
         reading = reading.strip()
         if not key or "+" in key:
-            raise ValueError(f"плохой ключ {key!r}: пустой или содержит «+»")
+            raise ValueError(f"bad key {key!r}: empty or contains «+»")
         _validate_reading(key, reading)
         words[key] = reading
     return Pack(path.stem, tuple(replaces), words)
@@ -69,7 +69,7 @@ def _words_pattern(words: dict[str, str]) -> re.Pattern[str]:
 
 
 def apply_pack(text: str, pack: Pack) -> tuple[str, list[Match]]:
-    """Regex-замены, затем слова пакета. Возвращает новый текст и лог попаданий."""
+    """Regex replacements, then pack words. Returns the new text and a match log."""
     matches: list[Match] = []
     for pattern, value in pack.replace:
         if pattern.subn(value, text)[1]:

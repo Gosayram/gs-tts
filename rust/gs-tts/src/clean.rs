@@ -1,8 +1,8 @@
-//! Очистка аудио: границы длительности, клиппинг, тишина, громкость к цели.
+//! Audio cleaning: duration bounds, clipping, silence, loudness to a target.
 //!
-//! Порт `src/gs_tts/clean.py` на Rust с параллельной обработкой (rayon).
-//! Причины брака — те же стабильные ключи: `duration_out_of_range`, `silent`,
-//! `clipping`, `decode_error` (в Python был `unsupported_format`).
+//! A port of `src/gs_tts/clean.py` to Rust with parallel processing (rayon).
+//! Reject reasons are the same stable keys: `duration_out_of_range`, `silent`,
+//! `clipping`, `decode_error` (Python uses `unsupported_format`).
 
 use anyhow::Context;
 use rayon::prelude::*;
@@ -10,18 +10,18 @@ use serde::Serialize;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
-pub const TARGET_RMS_DB: f64 = -20.0; // целевая громкость речи
-pub const PEAK_GUARD: f64 = 0.99; // усиление не поднимает пик выше этого
-pub const MIN_DUR: f64 = 1.0; // сек
-pub const MAX_DUR: f64 = 15.0; // сек
-pub const CLIP_PEAK: f64 = 0.995; // пик выше этого — клиппинг
-pub const SILENT_DB: f64 = -60.0; // RMS тише этого — тишина
+pub const TARGET_RMS_DB: f64 = -20.0; // target speech loudness
+pub const PEAK_GUARD: f64 = 0.99; // gain never lifts the peak above this
+pub const MIN_DUR: f64 = 1.0; // sec
+pub const MAX_DUR: f64 = 15.0; // sec
+pub const CLIP_PEAK: f64 = 0.995; // peak above this — clipping
+pub const SILENT_DB: f64 = -60.0; // RMS below this — silence
 
 #[derive(Clone, Serialize)]
 pub struct Verdict {
     pub id: String,
     pub src: String,
-    pub out: String, // имя файла в выходной папке; пусто, если отбраковано
+    pub out: String, // file name in the output folder; empty if rejected
     pub gain_db: f64,
     pub peak_db: f64,
     pub rms_db: f64,
@@ -93,12 +93,12 @@ fn write_wav(path: &Path, wave: &[f32], sr: u32) {
         bits_per_sample: 16,
         sample_format: hound::SampleFormat::Int,
     };
-    let mut writer = hound::WavWriter::create(path, spec).expect("wav создан");
+    let mut writer = hound::WavWriter::create(path, spec).expect("wav created");
     for &s in wave {
         let v = (s.clamp(-1.0, 1.0) * 32767.0) as i16;
-        writer.write_sample(v).expect("сэмпл записан");
+        writer.write_sample(v).expect("sample written");
     }
-    writer.finalize().expect("wav финализирован");
+    writer.finalize().expect("wav finalized");
 }
 
 pub struct CleanSummary {
@@ -107,7 +107,7 @@ pub struct CleanSummary {
     pub out_dir: PathBuf,
 }
 
-/// Очищает файлы из metadata.csv (колонки audio,text,speaker) параллельно.
+/// Clean files from metadata.csv (audio,text,speaker columns) in parallel.
 pub fn clean_metadata(
     metadata_csv: &Path,
     audio_root: &Path,
@@ -118,12 +118,12 @@ pub fn clean_metadata(
     std::fs::create_dir_all(out_dir)?;
     let mut rows = csv::ReaderBuilder::new()
         .from_path(metadata_csv)
-        .with_context(|| format!("не прочитан {}", metadata_csv.display()))?;
+        .with_context(|| format!("cannot read {}", metadata_csv.display()))?;
     let headers = rows.headers()?.clone();
     let audio_idx = headers
         .iter()
         .position(|h| h == "audio")
-        .context("нет колонки audio")?;
+        .context("no audio column")?;
     let text_idx = headers.iter().position(|h| h == "text");
     let speaker_idx = headers.iter().position(|h| h == "speaker");
     struct Row {
@@ -153,7 +153,6 @@ pub fn clean_metadata(
         .map(|(i, row)| clean_one(i, &audio_root.join(&row.audio), out_dir, min_dur, max_dur))
         .collect();
 
-    let _records = rows.into_records();
     let mut kept_csv = csv::WriterBuilder::new().from_path(out_dir.join("metadata.csv"))?;
     kept_csv.write_record(["audio", "text", "speaker"])?;
     let mut rejected = Vec::new();

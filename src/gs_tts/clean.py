@@ -1,7 +1,7 @@
-"""Очистка аудио: границы длительности, клиппинг, тишина, громкость к цели.
+"""Audio cleaning: duration bounds, clipping, silence, loudness to a target.
 
-Только numpy + soundfile — чистый venv без torch. Звук не перекодируется и не
-ресемплируется: выравнивание громкости усилениям и брак-флаги.
+numpy + soundfile only — a clean venv without torch. Audio is not transcoded
+or resampled: loudness gain and reject flags only.
 """
 
 from __future__ import annotations
@@ -16,12 +16,12 @@ import numpy as np
 import soundfile as sf
 from numpy.typing import NDArray
 
-TARGET_RMS_DB = -20.0  # целевая громкость речи
-PEAK_GUARD = 0.99  # усиление не поднимает пик выше этого
-MIN_DUR = 1.0  # сек
-MAX_DUR = 15.0  # сек
-CLIP_PEAK = 0.995  # пик выше этого — клиппинг
-SILENT_DB = -60.0  # RMS тише этого — тишина
+TARGET_RMS_DB = -20.0  # target speech loudness
+PEAK_GUARD = 0.99  # gain never lifts the peak above this
+MIN_DUR = 1.0  # sec
+MAX_DUR = 15.0  # sec
+CLIP_PEAK = 0.995  # peak above this — clipping
+SILENT_DB = -60.0  # RMS below this — silence
 
 _OK_FORMATS = {".wav", ".flac", ".ogg"}
 
@@ -30,7 +30,7 @@ _OK_FORMATS = {".wav", ".flac", ".ogg"}
 class Verdict:
     id: str
     src: str
-    out: str  # имя файла в выходной папке; "" если отбраковано
+    out: str  # file name in the output folder; "" if rejected
     gain_db: float
     peak_db: float
     rms_db: float
@@ -43,7 +43,7 @@ def _db(x: float) -> float:
 
 
 def analyze(path: Path) -> tuple[NDArray[np.float32], int, float, float]:
-    """Моно-волна, частота, пик и RMS исходного файла."""
+    """Mono waveform, sample rate, peak and RMS of the source file."""
     wave, sr = sf.read(path, dtype="float32", always_2d=True)
     mono = wave.mean(axis=1).astype(np.float32)
     peak = float(np.max(np.abs(mono))) if mono.size else 0.0
@@ -52,7 +52,7 @@ def analyze(path: Path) -> tuple[NDArray[np.float32], int, float, float]:
 
 
 def clean_file(idx: int, src: Path, out_dir: Path) -> Verdict:
-    """Проверяет один файл, при браке ставит флаг, иначе приводит громкость к TARGET_RMS_DB."""
+    """Check one file, flag defects, otherwise match the loudness to TARGET_RMS_DB."""
     name = f"{idx:06d}.wav"
     if src.suffix.lower() not in _OK_FORMATS:
         return Verdict(name, str(src), "", 0.0, 0.0, 0.0, False, ["unsupported_format"])
@@ -86,7 +86,7 @@ def clean_file(idx: int, src: Path, out_dir: Path) -> Verdict:
 
 
 def clean_metadata(metadata_csv: Path, audio_root: Path, out_dir: Path) -> str:
-    """Очищает metadata.csv: брак в rejected.jsonl, итог в metadata.csv и manifest.json."""
+    """Clean files from metadata.csv → rejected.jsonl, result in metadata.csv and manifest.json."""
     out_dir.mkdir(parents=True, exist_ok=True)
     with metadata_csv.open(encoding="utf-8", newline="") as f:
         rows = list(csv.DictReader(f))
@@ -108,5 +108,5 @@ def clean_metadata(metadata_csv: Path, audio_root: Path, out_dir: Path) -> str:
         w.writeheader()
         w.writerows(kept)
     return (
-        f"очищено {len(kept)}, отбраковано {len(rejected)} — причины в {out_dir / 'rejected.jsonl'}"
+        f"cleaned {len(kept)}, rejected {len(rejected)} — reasons in {out_dir / 'rejected.jsonl'}"
     )

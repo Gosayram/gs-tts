@@ -1,4 +1,4 @@
-"""Оркестратор: чистые сборщики команд tiny-voca-ru + маркеры .done для `gs-tts all`."""
+"""Orchestrator: pure tiny-voca-ru command builders + .done markers for `gs-tts all`."""
 
 from __future__ import annotations
 
@@ -13,10 +13,10 @@ SPEAK = "tiny-voca-ru-speak"
 
 
 def which(name: str, extra: str) -> str:
-    """Путь к CLI tiny-voca-ru; без него — понятная подсказка вместо traceback."""
+    """Path to a tiny-voca-ru CLI; a clear hint instead of a traceback when missing."""
     found = shutil.which(name)
     if not found:
-        raise RuntimeError(f"{name} не найден — установите: uv sync --extra {extra}")
+        raise RuntimeError(f"{name} not found — install it: uv sync --extra {extra}")
     return found
 
 
@@ -44,7 +44,7 @@ def train_cmd(
     device: str,
     init_voice: str,
 ) -> list[str]:
-    """Свежий запуск с init-from или продолжение с last.pt, если он уже есть."""
+    """Fresh run with init-from, or resume from last.pt when it already exists."""
     common = [
         "--data-dir",
         str(prepared),

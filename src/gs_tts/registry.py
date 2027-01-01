@@ -1,8 +1,8 @@
-"""Реестр открытых датасетов и лицензионная политика.
+"""Dataset registry and license policy.
 
-Новый датасет добавляется одной записью в DATASETS. Политика fail-closed:
-лицензии без коммерческого использования и производных (NC/ND) и неизвестные
-лицензии останавливают скачивание.
+A new dataset is a single entry in DATASETS. The policy is fail-closed:
+licenses without commercial use or derivatives (NC/ND) and unknown licenses
+stop the download.
 """
 
 from __future__ import annotations
@@ -17,30 +17,30 @@ _UNKNOWN = frozenset({"other", "unknown", "unlicensed", "proprietary", "custom",
 
 
 class LicenseBlocked(Exception):
-    """Лицензия не проходит политику (коммерческое использование или производные запрещены)."""
+    """License does not pass the policy (commercial use or derivatives forbidden)."""
 
 
 @dataclass(frozen=True, slots=True)
 class DatasetSpec:
-    """Одна запись реестра: что качать, как читать metadata и что писать в кредиты."""
+    """One registry entry: what to fetch, how to read metadata, what goes into credits."""
 
     key: str
     name: str
-    repo: str  # id на Hugging Face; пусто — внешний источник, см. note
-    license: str  # как заявлено в карточке/описании источника
+    repo: str  # Hugging Face id; empty — external source, see note
+    license: str  # as stated in the card / source description
     delimiter: str = ","
     audio_col: str = "audio"
     text_col: str = "text"
     speaker_col: str | None = None
     emotion_col: str | None = None
     duration_col: str | None = None
-    speaker_map: dict[str, str] | None = None  # код в метаданных → имя голоса в tiny-voca-ru
+    speaker_map: dict[str, str] | None = None  # metadata code → tiny-voca-ru voice name
     commercial: bool = True
     note: str = ""
 
 
 def is_allowed(license_id: str | None) -> bool:
-    """True, если лицензия явно разрешает коммерческое использование и производные."""
+    """True if the license explicitly permits commercial use and derivatives."""
     if not license_id:
         return False
     lic = license_id.strip().lower()
@@ -51,11 +51,11 @@ def is_allowed(license_id: str | None) -> bool:
 
 
 def ensure_allowed(license_id: str | None, what: str) -> None:
-    """Отказывается работать с датасетом, чья лицензия плоха или неизвестна."""
+    """Refuse to work with a dataset whose license is bad or unknown."""
     if license_id is None:
-        raise LicenseBlocked(f"{what}: лицензия не указана — проверьте карточку источника вручную")
+        raise LicenseBlocked(f"{what}: license is not stated — review the source card manually")
     if not is_allowed(license_id):
-        raise LicenseBlocked(f"{what}: лицензия {license_id!r} запрещена политикой (NC/ND/unknown)")
+        raise LicenseBlocked(f"{what}: license {license_id!r} is blocked by policy (NC/ND/unknown)")
 
 
 DATASETS: dict[str, DatasetSpec] = {
@@ -71,57 +71,56 @@ DATASETS: dict[str, DatasetSpec] = {
         emotion_col="emotion",
         duration_col="duration",
         speaker_map={"M": "masha", "D": "dima", "S": "sveta"},
-        note="OpenRAIL: коммерция разрешена с ограничениями использования; "
-        "ударения уже проставлены",
+        note="OpenRAIL: commercial use allowed with use restrictions; stress marks already applied",
     ),
     "denis": DatasetSpec(
         key="denis",
         name="Denis — Mozilla Data Collective",
         repo="",
         license="cc0",
-        note="скачивается вручную (нужны принятые условия и API-ключ), WEBM → WAV через ffmpeg",
+        note="manual download (accept the terms, API key), WEBM → WAV via ffmpeg",
     ),
     "dmitri": DatasetSpec(
         key="dmitri",
         name="Dmitri — Mozilla Data Collective",
         repo="",
         license="cc0",
-        note="скачивается вручную (нужны принятые условия и API-ключ), WEBM → WAV через ffmpeg",
+        note="manual download (accept the terms, API key), WEBM → WAV via ffmpeg",
     ),
     "librispeech-ru": DatasetSpec(
         key="librispeech-ru",
-        name="Russian LibriSpeech — LibriVox, ~98 ч",
+        name="Russian LibriSpeech — LibriVox, ~98 h",
         repo="",
         license="public-domain",
-        note="public domain (США); перед обучением проверить качество звука",
+        note="public domain (US); verify audio quality before training",
     ),
     "tonebooks": DatasetSpec(
         key="tonebooks",
-        name="ToneBooks — Vikhrmodels, аудиокниги",
+        name="ToneBooks — Vikhrmodels audiobooks",
         repo="Vikhrmodels/ToneBooks",
         license="apache-2.0",
-        note="MP3, 10 профдикторов (~179 ч); parquet в data/ — конвертировать в metadata.csv",
+        note="MP3, 10 professional narrators (~179 h); parquet in data/ — convert to metadata.csv",
     ),
     "tonewebinars": DatasetSpec(
         key="tonewebinars",
-        name="ToneWebinars — Vikhrmodels, вебинары",
+        name="ToneWebinars — Vikhrmodels webinars",
         repo="Vikhrmodels/ToneWebinars",
         license="apache-2.0",
-        note="WAV 48 кГц, ~2054 ч, колонки спикера нет; parquet — конвертировать перед prepare",
+        note="WAV 48 kHz, ~2054 h, no speaker column; convert before prepare",
     ),
     "espeech-webinars": DatasetSpec(
         key="espeech-webinars",
-        name="ESpeech webinars ~800 ч",
+        name="ESpeech webinars ~800 h",
         repo="",
         license="apache-2.0",
-        note="tar ~70 ГБ частями на HF: MP3 44.1 кГц, JSON со спикером и noise_confidence",
+        note="tar ~70 GB in parts on HF: MP3 44.1 kHz, JSON with speaker and noise_confidence",
     ),
     "common-voice-ru": DatasetSpec(
         key="common-voice-ru",
         name="Mozilla Common Voice (ru)",
         repo="",
         license="cc0",
-        note="gated на HF (common_voice_17_0): принять условия Mozilla и скачать вручную",
+        note="gated on HF (common_voice_17_0): accept the Mozilla terms and download manually",
     ),
     "ruslan": DatasetSpec(
         key="ruslan",
@@ -129,7 +128,7 @@ DATASETS: dict[str, DatasetSpec] = {
         repo="",
         license="cc-by-nc-sa-4.0",
         commercial=False,
-        note="ruslan-corpus.ru; не годится для коммерческого приложения",
+        note="ruslan-corpus.ru; not suitable for a commercial app",
     ),
     "balalaika": DatasetSpec(
         key="balalaika",
@@ -137,15 +136,15 @@ DATASETS: dict[str, DatasetSpec] = {
         repo="",
         license="cc-by-nc-nd-4.0",
         commercial=False,
-        note="не годится для коммерческого приложения",
+        note="not suitable for a commercial app",
     ),
     "espeech-podcasts": DatasetSpec(
         key="espeech-podcasts",
-        name="ESpeech podcasts ~3200 ч",
+        name="ESpeech podcasts ~3200 h",
         repo="ESpeech/ESpeech-podcasts",
         license="cc-by-nc-4.0",
         commercial=False,
-        note="запрещён политикой для коммерческого приложения",
+        note="blocked by policy for a commercial app",
     ),
     "sova": DatasetSpec(
         key="sova",
@@ -153,32 +152,32 @@ DATASETS: dict[str, DatasetSpec] = {
         repo="",
         license="unknown",
         commercial=False,
-        note="dataset.sova.ai — лицензия не заявлена, использовать нельзя, пока не подтверждена",
+        note="dataset.sova.ai — no license stated; do not use until confirmed",
     ),
 }
 
 
 def credits_lines(keys: Sequence[str]) -> list[str]:
-    """Строки CREDITS.md: авторы и лицензии того, что попало в обучение."""
+    """CREDITS.md lines: authors and licenses of everything used in training."""
     lines = [
         "# CREDITS",
         "",
-        "Датасеты и модели, использованные при обучении, с авторами и лицензиями.",
+        "Datasets and models used in training, with authors and licenses.",
         "",
     ]
     for key in keys:
         spec = DATASETS[key]
-        comm = "разрешено" if spec.commercial else "запрещено"
+        comm = "allowed" if spec.commercial else "forbidden"
         lines += [
             f"## {spec.name}",
-            f"- Источник: {spec.repo or 'внешний архив'}",
-            f"- Лицензия: {spec.license} (коммерческое использование: {comm})",
-            f"- Примечание: {spec.note}",
+            f"- Source: {spec.repo or 'external archive'}",
+            f"- License: {spec.license} (commercial use: {comm})",
+            f"- Note: {spec.note}",
             "",
         ]
     lines += [
-        "## Базовая модель",
-        f"- {BASE_REPO} (Hugging Face) — условия в base/LICENSE и base/NOTICE",
+        "## Base model",
+        f"- {BASE_REPO} (Hugging Face) — terms in base/LICENSE and base/NOTICE",
         "",
     ]
     return lines
