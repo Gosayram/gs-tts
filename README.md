@@ -26,8 +26,20 @@ macOS (Apple Silicon) and Linux/NVIDIA.
 | `tonebooks`, `tonewebinars` | Vikhrmodels audiobooks and webinars | Apache-2.0 | yes | automatic (HF); parquet → metadata.csv conversion |
 | `espeech-webinars` | webinars, ~800 h | Apache-2.0 | yes | manual (tar ~70 GB in parts) |
 | `common-voice-ru` | Mozilla crowdsourced | CC0 | yes | manual (gated on HF) |
+| `tiny-voca-ru-dataset` | the base model's own set, 20,287 clips / 23.8 h, F+M | CC-BY-4.0 | yes | automatic (HF) |
+| `tonespeak` | Vikhrmodels, ~29 h with intonation descriptions | Apache-2.0 | yes | automatic (HF); parquet → conversion |
+| `common-voice-21-ru` | Mozilla crowdsourced, ~220 h | CC0 | yes | automatic (HF, ungated parquet) |
+| `rudevices` | device readings, ~369 h | CC-BY-4.0 | yes | automatic (HF); verify layout |
+| `rulibrispeech-hf` | RuLS (SLR96) as parquet | CC-BY-4.0 | yes | automatic (HF); original tar is Public domain |
+| `espeech-buldjat` / `tuchniyzhab` / `upvote` | YouTube segments, 54/306/296 h | Apache-2.0 | yes | automatic (HF); speaker via diarization |
+| `yodalingua-ru` | YodaLingua Russian | CC-BY-4.0 | yes | manual (gated on HF) |
+| `betterset` | the TeraTTS training set | Apache-2.0 | yes | manual (gated auto on HF) |
 | `espeech-podcasts` | podcasts, ~3200 h | CC-BY-NC | **no** | blocked by policy |
 | `sova` | SOVA TTS | not stated | **no** | blocked by policy |
+| `golos-opus` | Golos ASR corpus | CC-BY-NC | **no** | blocked by policy |
+| `elevenlabs-ru` | synthetic ElevenLabs voices | CC-BY-NC | **no** | blocked by policy |
+| `notebooklm-ru` | NotebookLM readings | CC-BY-NC | **no** | blocked by policy |
+| `biggest-ru-book` | audiobooks, large | not stated | **no** | blocked by policy |
 | `ruslan` | large corpus | CC-BY-NC-SA | **no** | blocked by policy |
 | `balalaika` | large corpus | CC-BY-NC-ND | **no** | blocked by policy |
 

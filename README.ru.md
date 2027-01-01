@@ -26,8 +26,20 @@ macOS (Apple Silicon) и Linux/NVIDIA.
 | `tonebooks`, `tonewebinars` | аудиокниги и вебинары Vikhrmodels | Apache-2.0 | да | автоматически (HF); parquet → конвертация в metadata.csv |
 | `espeech-webinars` | вебинары, ~800 ч | Apache-2.0 | да | вручную (tar ~70 ГБ частями) |
 | `common-voice-ru` | краудсорс Mozilla | CC0 | да | вручную (gated на HF) |
+| `tiny-voca-ru-dataset` | родной сет базовой модели, 20 287 клипов / 23,8 ч, F+M | CC-BY-4.0 | да | автоматически (HF) |
+| `tonespeak` | Vikhrmodels, ~29 ч с описаниями интонаций | Apache-2.0 | да | автоматически (HF); parquet → конвертация |
+| `common-voice-21-ru` | краудсорс Mozilla, ~220 ч | CC0 | да | автоматически (HF, ungated parquet) |
+| `rudevices` | начитка устройств, ~369 ч | CC-BY-4.0 | да | автоматически (HF); проверить раскладку |
+| `rulibrispeech-hf` | RuLS (SLR96) в parquet | CC-BY-4.0 | да | автоматически (HF); оригинальный tar — Public domain |
+| `espeech-buldjat` / `tuchniyzhab` / `upvote` | YouTube-сегменты, 54/306/296 ч | Apache-2.0 | да | автоматически (HF); спикер — диаризация |
+| `yodalingua-ru` | YodaLingua Russian | CC-BY-4.0 | да | вручную (gated на HF) |
+| `betterset` | тренировочный сет TeraTTS | Apache-2.0 | да | вручную (gated auto на HF) |
 | `espeech-podcasts` | подкасты, ~3200 ч | CC-BY-NC | **нет** | заблокирован политикой |
 | `sova` | SOVA TTS | не заявлена | **нет** | заблокирован политикой |
+| `golos-opus` | ASR-корпус Golos | CC-BY-NC | **нет** | заблокирован политикой |
+| `elevenlabs-ru` | синтетические голоса ElevenLabs | CC-BY-NC | **нет** | заблокирован политикой |
+| `notebooklm-ru` | начитка NotebookLM | CC-BY-NC | **нет** | заблокирован политикой |
+| `biggest-ru-book` | аудиокниги, крупный | не заявлена | **нет** | заблокирован политикой |
 | `ruslan` | большой корпус | CC-BY-NC-SA | **нет** | заблокирован политикой |
 | `balalaika` | большой корпус | CC-BY-NC-ND | **нет** | заблокирован политикой |
 

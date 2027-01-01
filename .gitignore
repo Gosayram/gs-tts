@@ -197,6 +197,7 @@ cython_debug/
 data/
 work/
 base/
+test_results/
 test.wav
 *.pt
 
