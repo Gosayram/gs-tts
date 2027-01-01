@@ -11,12 +11,18 @@ macOS (Apple Silicon) и Linux/NVIDIA.
 | `dialogs` | Masha 9,9 ч / Dima 6,2 ч / Sveta 4,4 ч, ударения проставлены | OpenRAIL | да, с ограничениями | автоматически (HF) |
 | `denis`, `dmitri` | мужские голоса Mozilla, ~2 ч | CC0 | да | вручную (Data Collective, API-ключ), WEBM → WAV через ffmpeg |
 | `librispeech-ru` | аудиокниги LibriVox, ~98 ч | Public domain (US) | да | вручную; сначала проверить качество звука |
+| `tonebooks`, `tonewebinars` | аудиокниги и вебинары Vikhrmodels | Apache-2.0 | да | автоматически (HF); parquet → конвертация в metadata.csv |
+| `espeech-webinars` | вебинары, ~800 ч | Apache-2.0 | да | вручную (tar ~70 ГБ частями) |
+| `common-voice-ru` | краудсорс Mozilla | CC0 | да | вручную (gated на HF) |
+| `espeech-podcasts` | подкасты, ~3200 ч | CC-BY-NC | **нет** | заблокирован политикой |
+| `sova` | SOVA TTS | не заявлена | **нет** | заблокирован политикой |
 | `ruslan` | большой корпус | CC-BY-NC-SA | **нет** | заблокирован политикой |
 | `balalaika` | большой корпус | CC-BY-NC-ND | **нет** | заблокирован политикой |
 
 Новый датасет — одна запись `DatasetSpec` в `src/gs_tts/registry.py`. Политика fail-closed:
 NC/ND и «other/unknown» останавливают скачивание; лицензия из карточки HF проверяется вместе
-с записью реестра, расхождение даёт предупреждение.
+с записью реестра, расхождение даёт предупреждение. Альтернативные движки синтеза —
+[docs/tts-engines.md](docs/tts-engines.md).
 
 ## Быстрый старт
 
