@@ -47,6 +47,12 @@ def test_clean_flags_and_normalizes(tmp_path: Path) -> None:
     assert abs(rms_db - TARGET_RMS_DB) < 1.5
 
 
+def test_missing_file_is_rejected(tmp_path: Path) -> None:
+    summary = clean_metadata(_metadata(tmp_path, ["ghost.wav"]), tmp_path, tmp_path / "clean")
+    assert "rejected 1" in summary
+    assert "decode_error" in (tmp_path / "clean" / "rejected.jsonl").read_text(encoding="utf-8")
+
+
 def test_unsupported_format(tmp_path: Path) -> None:
     (tmp_path / "voice.webm").write_bytes(b"\x1a\x45\xdf\xa3")
     summary = clean_metadata(_metadata(tmp_path, ["voice.webm"]), tmp_path, tmp_path / "clean")

@@ -56,7 +56,11 @@ def clean_file(idx: int, src: Path, out_dir: Path) -> Verdict:
     name = f"{idx:06d}.wav"
     if src.suffix.lower() not in _OK_FORMATS:
         return Verdict(name, str(src), "", 0.0, 0.0, 0.0, False, ["unsupported_format"])
-    wave, sr, peak, rms = analyze(src)
+    try:
+        wave, sr, peak, rms = analyze(src)
+    except (OSError, RuntimeError):
+        # missing file, LFS stub, truncated download — flag and move on
+        return Verdict(name, str(src), "", 0.0, 0.0, 0.0, False, ["decode_error"])
     dur = len(wave) / sr if sr else 0.0
     peak_db, rms_db = _db(peak), _db(rms)
     reasons: list[str] = []

@@ -109,6 +109,11 @@ def download_dataset(
     with meta.open(encoding="utf-8-sig", newline="") as f:
         rows = list(csv.DictReader(f, delimiter=spec.delimiter))
     sel = filter_rows(rows, spec, speakers, emotions, min_dur, max_dur)
+    present = [r for r in sel.rows if (local / r[spec.audio_col]).exists()]
+    missing = len(sel.rows) - len(present)
+    if missing:
+        print(f"warning: {missing} clips referenced in metadata are absent from the repo — skipped")
+        sel = Selection(present, {**sel.skipped, "file_missing": missing})
     if not sel.rows:
         first = rows[0] if rows else "file is empty"
         raise RuntimeError(f"nothing selected; skipped: {sel.skipped}; first row: {first}")
