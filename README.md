@@ -34,8 +34,8 @@ macOS (Apple Silicon) and Linux/NVIDIA.
 | `espeech-buldjat` / `tuchniyzhab` / `upvote` | YouTube segments, 54/306/296 h | Apache-2.0 | yes | automatic (HF); speaker via diarization |
 | `yodalingua-ru` | YodaLingua Russian | CC-BY-4.0 | yes | manual (gated on HF) |
 | `betterset` | the TeraTTS training set | Apache-2.0 | yes | manual (gated auto on HF) |
+| `sova` | SOVA: RuAudiobooksDevices 298 h (manual annot.), RuDevices 101 h; 32,328 h total | CC-BY-4.0 | yes | manual (Yandex Disk tars) |
 | `espeech-podcasts` | podcasts, ~3200 h | CC-BY-NC | **no** | blocked by policy |
-| `sova` | SOVA TTS | not stated | **no** | blocked by policy |
 | `golos-opus` | Golos ASR corpus | CC-BY-NC | **no** | blocked by policy |
 | `elevenlabs-ru` | synthetic ElevenLabs voices | CC-BY-NC | **no** | blocked by policy |
 | `notebooklm-ru` | NotebookLM readings | CC-BY-NC | **no** | blocked by policy |
@@ -116,6 +116,22 @@ cargo run --manifest-path rust/gs-tts/Cargo.toml -- clean \
 ```
 
 The mechanism design and the measurable quality protocol — [docs/mechanism.md](docs/mechanism.md).
+
+## Dataset builder from your own audiobooks
+
+`gs-tts build-dataset` turns a folder of audiobooks (.mp3/.m4b/.wav/.flac) into a
+LJSpeech-style training set in one pass: Silero VAD slices speech on pauses (2–12 s),
+whisper.cpp (Metal on Apple Silicon) transcribes, tempo/hallucination filters drop
+defects, output is `wavs/` + `metadata.csv` + `gs_metadata.csv` (`audio,text,speaker`
+— feeds straight into `clean`/`prepare`). Resumable per source file; VAD and Whisper
+models download on first run. No ffmpeg needed — decoding is symphonia.
+
+```bash
+caffeinate -i cargo run --release --manifest-path rust/gs-tts/Cargo.toml -- \
+  build-dataset --input raw_books --out dataset_out --speaker myvoice
+```
+
+Running it on your own recordings is the license-clean way to add training data.
 
 ## Speed on Mac and MPS
 

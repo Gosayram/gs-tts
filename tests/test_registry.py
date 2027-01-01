@@ -23,7 +23,7 @@ def test_permitted_licenses() -> None:
 
 def test_registry_blocked_entries_raise() -> None:
     for key in (
-        "ruslan", "balalaika", "espeech-podcasts", "sova",
+        "ruslan", "balalaika", "espeech-podcasts",
         "golos-opus", "elevenlabs-ru", "notebooklm-ru", "biggest-ru-book",
     ):
         assert not is_allowed(DATASETS[key].license)
@@ -44,6 +44,7 @@ def test_apache_and_permissive_sources_allowed() -> None:
     assert is_allowed(DATASETS["common-voice-ru"].license)
     assert is_allowed(DATASETS["common-voice-21-ru"].license)
     assert is_allowed(DATASETS["betterset"].license)
+    assert is_allowed(DATASETS["sova"].license)  # CC-BY-4.0 verified in the repo README
 
 
 def test_credits_mentions_authors_and_license() -> None:

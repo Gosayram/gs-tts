@@ -34,8 +34,8 @@ macOS (Apple Silicon) и Linux/NVIDIA.
 | `espeech-buldjat` / `tuchniyzhab` / `upvote` | YouTube-сегменты, 54/306/296 ч | Apache-2.0 | да | автоматически (HF); спикер — диаризация |
 | `yodalingua-ru` | YodaLingua Russian | CC-BY-4.0 | да | вручную (gated на HF) |
 | `betterset` | тренировочный сет TeraTTS | Apache-2.0 | да | вручную (gated auto на HF) |
+| `sova` | SOVA: RuAudiobooksDevices 298 ч (ручная разметка), RuDevices 101 ч; всего 32 328 ч | CC-BY-4.0 | да | вручную (тары с Яндекс Диска) |
 | `espeech-podcasts` | подкасты, ~3200 ч | CC-BY-NC | **нет** | заблокирован политикой |
-| `sova` | SOVA TTS | не заявлена | **нет** | заблокирован политикой |
 | `golos-opus` | ASR-корпус Golos | CC-BY-NC | **нет** | заблокирован политикой |
 | `elevenlabs-ru` | синтетические голоса ElevenLabs | CC-BY-NC | **нет** | заблокирован политикой |
 | `notebooklm-ru` | начитка NotebookLM | CC-BY-NC | **нет** | заблокирован политикой |
@@ -114,6 +114,23 @@ cargo run --manifest-path rust/gs-tts/Cargo.toml -- clean \
 ```
 
 Дизайн механизма и измеримый протокол качества — [docs/mechanism.md](docs/mechanism.md).
+
+## Сборка датасета из своих аудиокниг
+
+`gs-tts build-dataset` превращает папку аудиокниг (.mp3/.m4b/.wav/.flac) в тренировочный
+сет формата LJSpeech за один прогон: Silero VAD режет речь по паузам (2–12 с),
+whisper.cpp (Metal на Apple Silicon) расшифровывает, фильтры темпа и галлюцинаций
+отсеивают брак, на выходе `wavs/` + `metadata.csv` + `gs_metadata.csv`
+(`audio,text,speaker` — сразу входит в `clean`/`prepare`). Продолжается с места
+остановки по файлам; модели VAD и Whisper скачиваются при первом запуске. ffmpeg не нужен —
+декодер symphonia.
+
+```bash
+caffeinate -i cargo run --release --manifest-path rust/gs-tts/Cargo.toml -- \
+  build-dataset --input raw_books --out dataset_out --speaker myvoice
+```
+
+Начитка своих собственных записей — лицензионно чистый способ наращивать данные.
 
 ## Скорость на Mac и MPS
 

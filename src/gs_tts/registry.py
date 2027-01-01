@@ -222,11 +222,11 @@ DATASETS: dict[str, DatasetSpec] = {
     ),
     "sova": DatasetSpec(
         key="sova",
-        name="SOVA TTS dataset",
+        name="SOVA Dataset (ru/en/zh)",
         repo="",
-        license="unknown",
-        commercial=False,
-        note="dataset.sova.ai — no license stated; do not use until confirmed",
+        license="cc-by-4.0",
+        note="32,328 h total on Yandex Disk; for TTS take RuDevicesAudiobooks.tar (298 h,"
+        " manual annotation, 99%) and RuDevices.tar (101 h) — 16 kHz wav",
     ),
     "golos-opus": DatasetSpec(
         key="golos-opus",
