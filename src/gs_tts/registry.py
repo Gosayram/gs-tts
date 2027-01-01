@@ -129,14 +129,16 @@ DATASETS: dict[str, DatasetSpec] = {
         name="tiny-voca-ru training dataset",
         repo="egnch/tiny-voca-ru-dataset",
         license="cc-by-4.0",
-        note="the base model's own training set: 20,287 clips, 23.8 h, F/M voices — best domain match",
+        note="the base model's own training set: 20,287 clips, 23.8 h,"
+        " F/M voices — best domain match",
     ),
     "tonespeak": DatasetSpec(
         key="tonespeak",
         name="ToneSpeak — Vikhrmodels",
         repo="Vikhrmodels/ToneSpeak",
         license="apache-2.0",
-        note="~26 h train + 2.9 h val with intonation descriptions like ToneBooks; parquet — convert first",
+        note="~26 h train + 2.9 h val with intonation descriptions like ToneBooks;"
+        " parquet — convert first",
     ),
     "common-voice-21-ru": DatasetSpec(
         key="common-voice-21-ru",
