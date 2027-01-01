@@ -76,6 +76,20 @@ uv run gs-tts speak --pack packs/main.json --text "..." --voice masha
 - **Валидация**: «+» только перед гласной, ключи без «+», regex без совпадений в пустой
   строке. Нечитаемый остаток (латиница без replace-правила) отклоняется с подсказкой.
 
+## Rust-механизм
+
+Горячие пути конвейера — в крейте `rust/gs-tts` (быстро и без libsndfile): очистка
+параллелится по ядрам (rayon), декодер MP3/WAV/FLAC — symphonia. Python остаётся только
+для обучения (torch) и текстового фронтенда tiny-voca-ru — оба вызываются как subprocess.
+
+```bash
+cargo test --manifest-path rust/gs-tts/Cargo.toml
+cargo run --manifest-path rust/gs-tts/Cargo.toml -- clean \
+  --metadata work/metadata.csv --audio-root data/dialogs --out work/clean
+```
+
+Дизайн механизма и измеримый протокол качества — [docs/mechanism.md](docs/mechanism.md).
+
 ## Скорость на Mac и MPS
 
 Замер 20 шагов с включённой тяжёлой фазой:
