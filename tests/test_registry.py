@@ -23,8 +23,13 @@ def test_permitted_licenses() -> None:
 
 def test_registry_blocked_entries_raise() -> None:
     for key in (
-        "ruslan", "balalaika", "espeech-podcasts",
-        "golos-opus", "elevenlabs-ru", "notebooklm-ru", "biggest-ru-book",
+        "ruslan",
+        "balalaika",
+        "espeech-podcasts",
+        "golos-opus",
+        "elevenlabs-ru",
+        "notebooklm-ru",
+        "biggest-ru-book",
     ):
         assert not is_allowed(DATASETS[key].license)
     with pytest.raises(LicenseBlocked):
@@ -36,8 +41,11 @@ def test_registry_blocked_entries_raise() -> None:
 def test_personal_mode_allows_nc_but_not_unknown() -> None:
     assert is_allowed(DATASETS["ruslan"].license, commercial=False)  # CC-BY-NC-SA for personal use
     assert is_allowed(DATASETS["golos-opus"].license, commercial=False)
-    assert not is_allowed(DATASETS["sova"].license, commercial=False) is False  # cc-by passes both modes
-    assert not is_allowed(DATASETS["biggest-ru-book"].license, commercial=False)  # unknown stays blocked
+    # cc-by passes in both modes
+    assert is_allowed(DATASETS["sova"].license, commercial=False)
+    assert is_allowed(DATASETS["sova"].license)
+    # unknown source stays blocked even in personal mode
+    assert not is_allowed(DATASETS["biggest-ru-book"].license, commercial=False)
     ensure_allowed(DATASETS["ruslan"].license, "ruslan", commercial=False)  # no raise
     with pytest.raises(LicenseBlocked):
         ensure_allowed(DATASETS["ruslan"].license, "ruslan")  # default mode still blocks
@@ -45,8 +53,13 @@ def test_personal_mode_allows_nc_but_not_unknown() -> None:
 
 def test_apache_and_permissive_sources_allowed() -> None:
     for key in (
-        "tonebooks", "tonewebinars", "espeech-webinars",
-        "tonespeak", "espeech-buldjat", "espeech-tuchniyzhab", "espeech-upvote",
+        "tonebooks",
+        "tonewebinars",
+        "espeech-webinars",
+        "tonespeak",
+        "espeech-buldjat",
+        "espeech-tuchniyzhab",
+        "espeech-upvote",
     ):
         assert is_allowed(DATASETS[key].license), key
     for key in ("tiny-voca-ru-dataset", "rudevices", "rulibrispeech-hf", "yodalingua-ru"):

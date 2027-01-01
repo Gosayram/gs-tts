@@ -52,9 +52,7 @@ def is_allowed(license_id: str | None, commercial: bool = True) -> bool:
     if lic in _UNKNOWN:
         return False
     tokens = set(lic.replace("-", " ").replace("_", " ").split())
-    if commercial and (_NC_ND & tokens):
-        return False
-    return True
+    return not (commercial and _NC_ND & tokens)
 
 
 def ensure_allowed(license_id: str | None, what: str, commercial: bool = True) -> None:
@@ -108,16 +106,14 @@ DATASETS: dict[str, DatasetSpec] = {
         name="ToneBooks — Vikhrmodels audiobooks",
         repo="Vikhrmodels/ToneBooks",
         license="apache-2.0",
-        note="MP3, 10 professional narrators (~179 h); parquet in data/"
-        " — convert to metadata.csv",
+        note="MP3, 10 professional narrators (~179 h); parquet in data/ — convert to metadata.csv",
     ),
     "tonewebinars": DatasetSpec(
         key="tonewebinars",
         name="ToneWebinars — Vikhrmodels webinars",
         repo="Vikhrmodels/ToneWebinars",
         license="apache-2.0",
-        note="WAV 48 kHz, ~2054 h, no speaker column;"
-        " convert before prepare",
+        note="WAV 48 kHz, ~2054 h, no speaker column; convert before prepare",
     ),
     "espeech-webinars": DatasetSpec(
         key="espeech-webinars",
