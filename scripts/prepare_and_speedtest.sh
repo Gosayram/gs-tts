@@ -12,6 +12,9 @@ export RAYON_NUM_THREADS=4
 echo "=== 0/4 sync (recreates .venv if missing) ==="
 uv sync --extra train
 
+echo "=== 0b/4 base model (needed for --init-from) ==="
+uv run gs-tts base
+
 echo "=== 1/4 download (skipped if data/dialogs already present) ==="
 if [ ! -f data/dialogs/metadata.csv ]; then
   uv run gs-tts download --dataset dialogs --speaker M --emotion neutral
