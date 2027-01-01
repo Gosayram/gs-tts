@@ -20,10 +20,18 @@ def test_permitted_licenses() -> None:
 
 
 def test_registry_blocked_entries_raise() -> None:
-    for key in ("ruslan", "balalaika"):
+    for key in ("ruslan", "balalaika", "espeech-podcasts", "sova"):
         assert not is_allowed(DATASETS[key].license)
     with pytest.raises(LicenseBlocked):
         ensure_allowed(DATASETS["balalaika"].license, "balalaika")
+    with pytest.raises(LicenseBlocked):
+        ensure_allowed("unknown", "sova")  # лицензия не заявлена
+
+
+def test_apache_sources_allowed() -> None:
+    for key in ("tonebooks", "tonewebinars", "espeech-webinars"):
+        assert is_allowed(DATASETS[key].license)
+    assert is_allowed(DATASETS["common-voice-ru"].license)
 
 
 def test_credits_mentions_authors_and_license() -> None:

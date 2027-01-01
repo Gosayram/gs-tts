@@ -95,6 +95,34 @@ DATASETS: dict[str, DatasetSpec] = {
         license="public-domain",
         note="public domain (США); перед обучением проверить качество звука",
     ),
+    "tonebooks": DatasetSpec(
+        key="tonebooks",
+        name="ToneBooks — Vikhrmodels, аудиокниги",
+        repo="Vikhrmodels/ToneBooks",
+        license="apache-2.0",
+        note="parquet в data/ — конвертировать в metadata.csv (audio,text,speaker) перед prepare",
+    ),
+    "tonewebinars": DatasetSpec(
+        key="tonewebinars",
+        name="ToneWebinars — Vikhrmodels, вебинары",
+        repo="Vikhrmodels/ToneWebinars",
+        license="apache-2.0",
+        note="parquet в data/ — конвертировать в metadata.csv перед prepare",
+    ),
+    "espeech-webinars": DatasetSpec(
+        key="espeech-webinars",
+        name="ESpeech webinars ~800 ч",
+        repo="",
+        license="apache-2.0",
+        note="tar-архив ~70 ГБ частями на HF (ESpeech/ESpeech-webinars2), распаковать вручную",
+    ),
+    "common-voice-ru": DatasetSpec(
+        key="common-voice-ru",
+        name="Mozilla Common Voice (ru)",
+        repo="",
+        license="cc0",
+        note="gated на HF (common_voice_17_0): принять условия Mozilla и скачать вручную",
+    ),
     "ruslan": DatasetSpec(
         key="ruslan",
         name="RUSLAN",
@@ -110,6 +138,22 @@ DATASETS: dict[str, DatasetSpec] = {
         license="cc-by-nc-nd-4.0",
         commercial=False,
         note="не годится для коммерческого приложения",
+    ),
+    "espeech-podcasts": DatasetSpec(
+        key="espeech-podcasts",
+        name="ESpeech podcasts ~3200 ч",
+        repo="ESpeech/ESpeech-podcasts",
+        license="cc-by-nc-4.0",
+        commercial=False,
+        note="запрещён политикой для коммерческого приложения",
+    ),
+    "sova": DatasetSpec(
+        key="sova",
+        name="SOVA TTS dataset",
+        repo="",
+        license="unknown",
+        commercial=False,
+        note="dataset.sova.ai — лицензия не заявлена, использовать нельзя, пока не подтверждена",
     ),
 }
 
