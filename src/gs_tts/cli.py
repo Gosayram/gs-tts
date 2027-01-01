@@ -11,6 +11,7 @@ from pathlib import Path
 from . import clean as clean_mod
 from . import download as dl_mod
 from . import run as run_mod
+from .pack import apply_pack, load_pack
 from .registry import DATASETS, LicenseBlocked, credits_lines
 
 
@@ -67,8 +68,24 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--model", default="work/onnx")
     s.add_argument("--voice", default="masha")
     s.add_argument("--text", required=True)
+    s.add_argument("--pack", default=None, help="языковой пакет: замены и произношения до озвучки")
     s.add_argument("--out", default="test.wav")
     s.set_defaults(func=cmd_speak)
+
+    r = sub.add_parser(
+        "read", help="сопоставление с языковым пакетом: слова → ударения → IPA → паузы"
+    )
+    grp = r.add_mutually_exclusive_group(required=True)
+    grp.add_argument("--text")
+    grp.add_argument("--file")
+    r.add_argument("--pack", default=None, help="по умолчанию packs/main.json, если существует")
+    r.add_argument("--stress", choices=("lite", "full", "none"), default="lite")
+    r.add_argument("--json", dest="json_out", default=None, help="сохранить отчёт JSON")
+    r.set_defaults(func=cmd_read)
+
+    pk = sub.add_parser("pack", help="проверить языковой пакет")
+    pk.add_argument("--pack", default="packs/main.json")
+    pk.set_defaults(func=cmd_pack)
 
     cr = sub.add_parser("credits", help="собрать CREDITS.md из реестра")
     cr.add_argument("--only", help="ключи через запятую, по умолчанию все")
@@ -174,7 +191,36 @@ def cmd_export(args: argparse.Namespace) -> None:
 
 
 def cmd_speak(args: argparse.Namespace) -> None:
-    run_speak(args.model, args.voice, args.text, args.out)
+    text = args.text
+    if args.pack:
+        text, _ = apply_pack(text, load_pack(Path(args.pack)))
+    run_speak(args.model, args.voice, text, args.out)
+
+
+def _resolve_pack(path: str | None) -> str | None:
+    """Явный путь обязан существовать; без пути — packs/main.json, если он есть."""
+    if path:
+        if not Path(path).exists():
+            raise RuntimeError(f"языковой пакет не найден: {path}")
+        return path
+    default = "packs/main.json"
+    return default if Path(default).exists() else None
+
+
+def cmd_read(args: argparse.Namespace) -> None:
+    from .read import overlay, report, rows_json
+
+    text = args.text or Path(args.file).read_text(encoding="utf-8")
+    rows = overlay(text, _resolve_pack(args.pack), args.stress)
+    if args.json_out:
+        Path(args.json_out).write_text(rows_json(rows), encoding="utf-8")
+        print(f"{args.json_out}: {len(rows)} строк")
+    print(report(rows))
+
+
+def cmd_pack(args: argparse.Namespace) -> None:
+    pack = load_pack(Path(args.pack))
+    print(f"{args.pack}: ok — replace: {len(pack.replace)}, words: {len(pack.words)}")
 
 
 def cmd_credits(args: argparse.Namespace) -> None:

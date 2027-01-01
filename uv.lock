@@ -587,6 +587,9 @@ dependencies = [
 ]
 
 [package.optional-dependencies]
+frontend = [
+    { name = "tiny-voca-ru" },
+]
 onnx = [
     { name = "tiny-voca-ru", extra = ["onnx"] },
 ]
@@ -607,10 +610,11 @@ requires-dist = [
     { name = "huggingface-hub", specifier = ">=0.34" },
     { name = "numpy", specifier = ">=1.24" },
     { name = "soundfile", specifier = ">=0.12" },
+    { name = "tiny-voca-ru", marker = "extra == 'frontend'", specifier = ">=0.2.3" },
     { name = "tiny-voca-ru", extras = ["onnx"], marker = "extra == 'onnx'", specifier = ">=0.2.3" },
     { name = "tiny-voca-ru", extras = ["train"], marker = "extra == 'train'", specifier = ">=0.2.3" },
 ]
-provides-extras = ["train", "onnx"]
+provides-extras = ["train", "onnx", "frontend"]
 
 [package.metadata.requires-dev]
 dev = [
