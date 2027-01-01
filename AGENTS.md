@@ -17,7 +17,7 @@
   политики делайте вместе с тестом в `tests/test_registry.py`.
 - Причины брака — стабильные английские ключи (`bad_duration`, `duration_out_of_range`,
   `empty_text`, `silent`, `clipping`, `unsupported_format` в Python, `decode_error` в Rust).
-- Язык: код, комментарии, docstring, сообщения CLI и доки — английский по умолчанию;
+- Язык: код, комментарии, docstring и сообщения CLI — английский по умолчанию;
   README.md — английский, русский перевод в README.ru.md, держите их синхронно.
 - Языки процессов: тяжёлая обработка данных — в Rust (`rust/gs-tts`); Python остаётся только
   для обучения и текстового фронтенда tiny-voca-ru, вызовы — subprocess с файловым/JSON-интерфейсом.

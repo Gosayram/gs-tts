@@ -1,86 +1,101 @@
-# gs-tts — русский TTS-конвейер
+[![CI](https://img.shields.io/github/actions/workflow/status/Gosayram/gs-tts/ci.yml?branch=main)](https://github.com/Gosayram/gs-tts/actions)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-Реестр открытых датасетов с проверкой лицензий → скачивание → очистка → ударения →
-дообучение [tiny-voca-ru](https://huggingface.co/egnch/tiny-voca-ru) → ONNX.
-macOS (Apple Silicon) и Linux/NVIDIA.
+**English** | [Русский](README.ru.md)
 
-## Датасеты
+# gs-tts — Russian TTS pipeline
 
-| Ключ | Что внутри | Лицензия | Коммерция | Скачивание |
+A registry of open datasets with license gating → download → cleaning → stress
+marks → fine-tuning of [tiny-voca-ru](https://huggingface.co/egnch/tiny-voca-ru) → ONNX.
+macOS (Apple Silicon) and Linux/NVIDIA.
+
+- **18 MB ONNX** (~4.5M params) — the lightweight niche: vosk-tts ships 747 MB,
+  TeraTTSv2 1.17 GB
+- **Quality is measured, not claimed**: CER via a light ASR on a fixed 200-phrase
+  set, RTF, duration ratio — see [docs/mechanism.md](docs/mechanism.md)
+- **Rust where it is heavy**: data cleaning and audio decoding run natively
+  (rayon + symphonia); Python remains only for training and the text frontend
+
+## Datasets
+
+| Key | Contents | License | Commercial | Download |
 |---|---|---|---|---|
-| `dialogs` | Masha 9,9 ч / Dima 6,2 ч / Sveta 4,4 ч, ударения проставлены | OpenRAIL | да, с ограничениями | автоматически (HF) |
-| `denis`, `dmitri` | мужские голоса Mozilla, ~2 ч | CC0 | да | вручную (Data Collective, API-ключ), WEBM → WAV через ffmpeg |
-| `librispeech-ru` | аудиокниги LibriVox, ~98 ч | Public domain (US) | да | вручную; сначала проверить качество звука |
-| `tonebooks`, `tonewebinars` | аудиокниги и вебинары Vikhrmodels | Apache-2.0 | да | автоматически (HF); parquet → конвертация в metadata.csv |
-| `espeech-webinars` | вебинары, ~800 ч | Apache-2.0 | да | вручную (tar ~70 ГБ частями) |
-| `common-voice-ru` | краудсорс Mozilla | CC0 | да | вручную (gated на HF) |
-| `espeech-podcasts` | подкасты, ~3200 ч | CC-BY-NC | **нет** | заблокирован политикой |
-| `sova` | SOVA TTS | не заявлена | **нет** | заблокирован политикой |
-| `ruslan` | большой корпус | CC-BY-NC-SA | **нет** | заблокирован политикой |
-| `balalaika` | большой корпус | CC-BY-NC-ND | **нет** | заблокирован политикой |
+| `dialogs` | Masha 9.9 h / Dima 6.2 h / Sveta 4.4 h, stress marks applied | OpenRAIL | yes, with restrictions | automatic (HF) |
+| `denis`, `dmitri` | male Mozilla voices, ~2 h | CC0 | yes | manual (Data Collective, API key), WEBM → WAV via ffmpeg |
+| `librispeech-ru` | LibriVox audiobooks, ~98 h | Public domain (US) | yes | manual; verify audio quality first |
+| `tonebooks`, `tonewebinars` | Vikhrmodels audiobooks and webinars | Apache-2.0 | yes | automatic (HF); parquet → metadata.csv conversion |
+| `espeech-webinars` | webinars, ~800 h | Apache-2.0 | yes | manual (tar ~70 GB in parts) |
+| `common-voice-ru` | Mozilla crowdsourced | CC0 | yes | manual (gated on HF) |
+| `espeech-podcasts` | podcasts, ~3200 h | CC-BY-NC | **no** | blocked by policy |
+| `sova` | SOVA TTS | not stated | **no** | blocked by policy |
+| `ruslan` | large corpus | CC-BY-NC-SA | **no** | blocked by policy |
+| `balalaika` | large corpus | CC-BY-NC-ND | **no** | blocked by policy |
 
-Новый датасет — одна запись `DatasetSpec` в `src/gs_tts/registry.py`. Политика fail-closed:
-NC/ND и «other/unknown» останавливают скачивание; лицензия из карточки HF проверяется вместе
-с записью реестра, расхождение даёт предупреждение. Альтернативные движки синтеза —
-[docs/tts-engines.md](docs/tts-engines.md).
+A new dataset is a single `DatasetSpec` entry in `src/gs_tts/registry.py`. The policy
+is fail-closed: NC/ND and "other/unknown" stop the download; the HF card license is
+checked together with the registry entry, a mismatch prints a warning. Alternative
+engines — [docs/tts-engines.md](docs/tts-engines.md).
 
-## Быстрый старт
+## Quick start
 
 ```bash
-uv sync                 # лёгкие зависимости; тесты и ruff работают без PyTorch
+uv sync                 # light deps; tests and ruff work without PyTorch
 uv run pytest
 
-uv sync --extra train   # стек обучения: torch, librosa, transformers…
+uv sync --extra train   # training stack: torch, librosa, transformers…
 uv run gs-tts download --dataset dialogs --speaker M --emotion neutral
-uv run gs-tts base      # базовая модель + LICENSE/NOTICE в base/
-uv run gs-tts clean     # брак в work/clean/rejected.jsonl
-uv run gs-tts prepare   # ударения и выравнивание → work/prepared
+uv run gs-tts base      # base model + LICENSE/NOTICE into base/
+uv run gs-tts clean     # rejects go to work/clean/rejected.jsonl
+uv run gs-tts prepare   # stress marks and alignment → work/prepared
 uv run gs-tts train --device cpu --steps 5000 --save-every 500
 uv run gs-tts export
 uv run gs-tts speak --voice masha --text "На двери старинного замка висел ржавый замок."
 
-# всё одной командой; шаги пропускаются по маркерам .done, обучение продолжается с last.pt:
+# everything in one command; steps are skipped by .done markers, training resumes from last.pt:
 uv run gs-tts all --text "Пробная фраза."
 ```
 
-Другие голоса: `--speaker D` + `--init-voice M --voice dima`. Эмоции повторяемо: `--emotion neutral --emotion calm`.
+Other voices: `--speaker D` + `--init-voice M --voice dima`. Emotions are repeatable:
+`--emotion neutral --emotion calm`.
 
-## Языковые пакеты и сопоставление текста
+## Language packs and text matching
 
-`uv sync --extra frontend` ставит фронтенд tiny-voca-ru (чистый Python + numpy, без torch):
-нормализация, ударения (словарь + нейро-модель RUAccent), омографы, G2P с палатализацией,
-озвончением и редукцией гласных. Поверх него работает языковой пакет `packs/main.json`:
+`uv sync --extra frontend` installs the tiny-voca-ru frontend (pure Python + numpy,
+no torch): normalization, stress marks (dictionary + RUAccent neural model),
+homograph resolution, G2P with palatalization, voicing and vowel reduction.
+The language pack `packs/main.json` sits on top:
 
 ```json
 {
-  "replace": [["\\bLLM\\b", "эл-эл-эм"]],
+  "replace": [["\\bLLM\\b", "эл эл эм"]],
   "words": {"дожил": "дож+ил", "фавикон": "ф+авикон"}
 }
 ```
 
 ```bash
-uv run gs-tts pack                                        # валидация пакета
-uv run gs-tts read --text "Дожил дед, gs-tts и LLM."      # отчёт: слово → чтение → IPA → пауза
-uv run gs-tts read --file глава.txt --stress full --json work/read.json
+uv run gs-tts pack                                        # validate the pack
+uv run gs-tts read --text "Дожил дед, gs-tts и LLM."      # report: word → reading → IPA → pause
+uv run gs-tts read --file chapter.txt --stress full --json work/read.json
 uv run gs-tts speak --pack packs/main.json --text "..." --voice masha
 ```
 
-- **Отчёт наложения**: каждое слово с ударениями и «ё», пословная IPA-транскрипция
-  (ˈ — ударная гласная; межсловные ассимиляции не показаны) и рекомендованная пауза:
-  `, ; :` ≈250–300 мс, `—` ≈350, `…` ≈400, `. ! ?` ≈550. Знаки препинания входят в
-  инвентарь модели и звучат как паузы.
-- **Сопоставление**: `replace` — regex до нормализации (бренды, латиница, аббревиатуры);
-  `words` — точные чтения по границам слов, без учёта регистра, длинные ключи первыми.
-  Аббревиатуры-инициалы пишите через **пробелы** («эл эл эм»): дефис превращает их в одно
-  фонетическое слово с клитиками и ломает артикуляцию.
-- **Валидация**: «+» только перед гласной, ключи без «+», regex без совпадений в пустой
-  строке. Нечитаемый остаток (латиница без replace-правила) отклоняется с подсказкой.
+- **Overlay report**: each word with stress and «ё», per-word IPA transcription
+  (ˈ marks the stressed vowel; cross-word assimilations are not shown) and a
+  recommended pause: `, ; :` ≈250–300 ms, `—` ≈350, `…` ≈400, `. ! ?` ≈550.
+  Punctuation is part of the model inventory and is voiced as pauses.
+- **Matching**: `replace` — regex before normalization (brands, Latin, abbreviations);
+  `words` — exact readings on word boundaries, case-insensitive, longest keys first.
+  Initialisms go with **spaces** ("эл эл эм"): a hyphen turns them into one phonetic
+  word with clitics and breaks the articulation.
+- **Validation**: «+» only before a vowel, keys without «+», regex without empty
+  matches. Unreadable leftovers (Latin without a replace rule) are rejected with a hint.
 
-## Rust-механизм
+## Rust mechanism
 
-Горячие пути конвейера — в крейте `rust/gs-tts` (быстро и без libsndfile): очистка
-параллелится по ядрам (rayon), декодер MP3/WAV/FLAC — symphonia. Python остаётся только
-для обучения (torch) и текстового фронтенда tiny-voca-ru — оба вызываются как subprocess.
+The hot paths live in the `rust/gs-tts` crate (fast, no libsndfile): cleaning is
+parallelized over cores (rayon), MP3/WAV/FLAC decoding — symphonia. Python remains
+only for training (torch) and the tiny-voca-ru text frontend — both are called as
+subprocesses.
 
 ```bash
 cargo test --manifest-path rust/gs-tts/Cargo.toml
@@ -88,26 +103,32 @@ cargo run --manifest-path rust/gs-tts/Cargo.toml -- clean \
   --metadata work/metadata.csv --audio-root data/dialogs --out work/clean
 ```
 
-Дизайн механизма и измеримый протокол качества — [docs/mechanism.md](docs/mechanism.md).
+The mechanism design and the measurable quality protocol — [docs/mechanism.md](docs/mechanism.md).
 
-## Скорость на Mac и MPS
+## Speed on Mac and MPS
 
-Замер 20 шагов с включённой тяжёлой фазой:
+A 20-step run with the heavy phase enabled:
 
 ```bash
 time caffeinate -i uv run gs-tts train --device cpu --steps 20 --save-every 100 --out work/speedtest
 ```
 
-Умножьте `elapsed` между шагами 15 и 20 (в логе) на 1000. У Apple GPU одна операция модели
-считает в float64 — без переноса на CPU MPS не заведётся; патч `_pulse_train_and_phase`
-в `tiny_voca_ru/model.py` описан в заметках tiny-voca-ru, затем попробуйте `--device mps`.
-На Intel-маках не проверено: сборки PyTorch в зафиксированных версиях — только Apple Silicon.
+Multiply `elapsed` between steps 15 and 20 (in the log) by 1000. One Apple GPU
+operation computes in float64 — MPS needs a CPU-offload patch of `_pulse_train_and_phase`
+in `tiny_voca_ru/model.py` first; then try `--device mps`.
 
-## Продолжение после обрыва
+> [!WARNING]
+> Intel Macs are untested and unsupported: PyTorch builds in the pinned versions are
+> Apple Silicon only.
 
-`gs-tts train` сам видит `work/run/last.pt` и переходит в режим resume — на любом устройстве:
-начните на Mac, продолжите на арендованной NVIDIA-карте (перенос `work/prepared`, `base/`,
-обратно `work/run/`). CUDA-индекс для чужой машины:
+## Resume after an interruption
+
+`gs-tts train` sees `work/run/last.pt` and switches to resume mode — on any device:
+start on the Mac, continue on a rented NVIDIA card (copy `work/prepared`, `base/`,
+bring back `work/run/`). The CUDA index for a rented machine:
+
+<details>
+<summary>uv configuration for CUDA wheels</summary>
 
 ```toml
 [[tool.uv.index]]
@@ -119,27 +140,33 @@ explicit = true
 torch = [{ index = "pytorch-cu126" }]
 ```
 
-## Кредиты и лицензии
+</details>
+
+## Credits and licenses
 
 ```bash
-uv run gs-tts credits   # соберёт CREDITS.md из реестра — кладите рядом с моделью в приложении
+uv run gs-tts credits   # builds CREDITS.md from the registry — ship it next to the model
 ```
 
-Условия базовой модели — `base/LICENSE` и `base/NOTICE` после `gs-tts base`.
+The base model terms — `base/LICENSE` and `base/NOTICE` after `gs-tts base`.
 
-## Разработка
+## Development
 
 ```bash
 uv run ruff check --fix . && uv run ruff format .
 uv run mypy src tests
 pre-commit install
+cargo test --manifest-path rust/gs-tts/Cargo.toml
 ```
 
-CI (`.github/workflows/ci.yml`): ruff + mypy strict + pytest на push/PR.
-`Dockerfile` — инференс на onnxruntime, зависимости через `uv sync --frozen --no-dev`.
+CI (`.github/workflows/ci.yml`): ruff + mypy strict + pytest and rustfmt + clippy
+(`-D warnings`) + cargo test on push/PR. The `Dockerfile` — onnxruntime inference,
+dependencies via `uv sync --frozen --no-dev`.
 
-## Ограничения
+## Limitations
 
-- Полное скачивание `dialogs` ~5,6 ГБ; фильтр по голосу идёт после скачивания всего репозитория
-  (shortcut: имена файлов не гарантированы — уточните раскладку и добавьте `allow_patterns`).
-- `clean` не перекодирует и не ресемплирует: только брак-флаги и громкость; WEBM сначала через ffmpeg.
+- The full `dialogs` download is ~5.6 GB; the per-voice filter runs after the whole
+  repository is downloaded (shortcut: file names are not guaranteed — check the layout
+  and add `allow_patterns`).
+- `clean` does not transcode or resample: reject flags and loudness only; WEBM goes
+  through ffmpeg first.
