@@ -1,0 +1,59 @@
+name: assemble-release
+
+# Build the final artifact: best checkpoint → ONNX → maximally compressed
+# archive published as a GitHub Release, with OpenRAIL LICENSE and CREDITS inside.
+
+on:
+  workflow_dispatch:
+    inputs:
+      step:
+        description: "Training step of the checkpoint (for the release tag)"
+        default: "5000"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: assemble-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10
+      - run: uv sync --extra onnx
+
+      - name: latest checkpoint artifact
+        run: |
+          RUN_ID=$(gh run list -w train-chunk -s success -L 1 --json databaseId -q '.[0].databaseId')
+          gh run download "$RUN_ID" -n checkpoint -D state
+          mkdir -p work/run
+          cp -r state/work/run/* work/run/
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+      - name: export ONNX
+        run: uv run tiny-voca-ru-export --checkpoint work/run/inference --output work/onnx
+
+      - name: credits and base license
+        run: |
+          uv run gs-tts credits
+          mkdir -p pack
+          cp -r work/onnx pack/
+          cp CREDITS.md pack/
+          [ -f base/LICENSE ] && cp base/LICENSE pack/LICENSE-tiny-voca-ru.txt
+
+      - name: compress (xz -9)
+        run: tar -cJf "gs-tts-masha-step${{ inputs.step }}.tar.xz" -C pack .
+
+      - name: publish release
+        run: |
+          gh release create "v0.1.0-alpha.step${{ inputs.step }}" \
+            "gs-tts-masha-step${{ inputs.step }}.tar.xz" \
+            --title "Masha voice — step ${{ inputs.step }}" \
+            --notes "Fine-tuned tiny-voca-ru on Masha (dialogs, neutral). OpenRAIL terms apply — see LICENSE-tiny-voca-ru.txt and CREDITS.md inside the archive."
+        env:
+          GH_TOKEN: ${{ github.token }}

@@ -1,0 +1,130 @@
+name: train-chunk
+
+# Chunked fine-tuning on hosted runners: each run resumes from last.pt
+# (produced by the previous run or the base model) and trains until the
+# 6-hour job limit or the step target, then re-dispatches itself.
+# When the target is reached, assemble-release is triggered.
+
+on:
+  workflow_dispatch:
+    inputs:
+      target_steps:
+        description: "Total training steps (resume stops at this number)"
+        default: "5000"
+
+permissions:
+  contents: read
+  actions: write
+
+concurrency:
+  group: train-chunk
+  cancel-in-progress: false
+
+jobs:
+  chunk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    env:
+      OMP_NUM_THREADS: "2"
+      MKL_NUM_THREADS: "2"
+      NUMEXPR_NUM_THREADS: "2"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10
+      - run: uv sync --extra train
+
+      - name: restore prepared features (cache, then artifact fallback)
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: work/prepared
+          key: prepared-masha-v1
+      - name: prepared fallback from the prepare-data artifact
+        run: |
+          if [ ! -f work/prepared/train.jsonl ]; then
+            RUN_ID=$(gh run list -w prepare-data -s success -L 1 --json databaseId -q '.[0].databaseId')
+            [ -n "$RUN_ID" ] && gh run download "$RUN_ID" -n prepared -D prev_prepared
+            tar -xJf prev_prepared/prepared.tar.xz -C work
+          fi
+          test -f work/prepared/train.jsonl
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+      - name: base model (cached)
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: base
+          key: base-model-v1
+      - run: uv run gs-tts base
+
+      - name: previous checkpoint (last successful chunk)
+        run: |
+          mkdir -p work/run
+          RUN_ID=$(gh run list -w train-chunk -s success -L 1 --json databaseId -q '.[0].databaseId' || true)
+          if [ -n "$RUN_ID" ]; then
+            gh run download "$RUN_ID" -n checkpoint -D prev_ckpt || echo "no checkpoint artifact yet"
+            cp -r prev_ckpt/work/run/* work/run/ 2>/dev/null || true
+          fi
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+      - name: current step
+        id: step
+        run: |
+          if [ -f work/run/last.pt ]; then
+            STEP=$(uv run python -c "import torch;print(int(torch.load('work/run/last.pt',map_location='cpu',weights_only=False)['step']))")
+          else
+            STEP=0
+          fi
+          echo "step=$STEP" >> "$GITHUB_OUTPUT"
+          echo "current step: $STEP"
+
+      - name: train chunk (hard 5h20m guard so artifacts still upload)
+        if: fromJSON(steps.step.outputs.step) < fromJSON(inputs.target_steps)
+        run: |
+          if [ -f work/run/last.pt ]; then
+            timeout 320m uv run tiny-voca-ru-train \
+              --data-dir work/prepared --output work/run \
+              --resume work/run/last.pt --steps "${{ inputs.target_steps }}" \
+              --device cpu --batch-frames 4500 || echo "training stopped (timeout or target reached)"
+          else
+            timeout 320m uv run tiny-voca-ru-train \
+              --data-dir work/prepared --output work/run \
+              --init-from base --init-voice F --steps "${{ inputs.target_steps }}" \
+              --device cpu --batch-frames 4500 || echo "training stopped (timeout or target reached)"
+          fi
+
+      - name: step after this chunk
+        id: step_after
+        run: |
+          if [ -f work/run/last.pt ]; then
+            STEP=$(uv run python -c "import torch;print(int(torch.load('work/run/last.pt',map_location='cpu',weights_only=False)['step']))")
+          else
+            STEP=${{ steps.step.outputs.step }}
+          fi
+          echo "step=$STEP" >> "$GITHUB_OUTPUT"
+          echo "step after chunk: $STEP"
+
+      - name: upload checkpoint
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: checkpoint
+          path: |
+            work/run/last.pt
+            work/run/inference/
+            work/run/best/
+          retention-days: 90
+          if-no-files-found: error
+
+      - name: continue or finish
+        run: |
+          TARGET=${{ inputs.target_steps }}
+          STEP=${{ steps.step_after.outputs.step }}
+          if [ "$STEP" -lt "$TARGET" ]; then
+            echo "step $STEP / $TARGET — dispatching the next chunk"
+            gh workflow run train-chunk -f target_steps="$TARGET"
+          else
+            echo "target reached — dispatching assemble-release"
+            gh workflow run assemble-release -f step="$STEP"
+          fi
+        env:
+          GH_TOKEN: ${{ github.token }}

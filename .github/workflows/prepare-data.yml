@@ -1,0 +1,55 @@
+name: prepare-data
+
+# One-time (or on-demand) data preparation on a hosted runner:
+# dialogs download → clean → stress marks + CTC alignment → prepared features.
+# The result is cached and stored as an artifact for the train-chunk jobs.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write
+
+concurrency:
+  group: prepare-data
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    env:
+      OMP_NUM_THREADS: "4"
+      MKL_NUM_THREADS: "4"
+      NUMEXPR_NUM_THREADS: "4"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10
+      - run: uv sync --extra train
+      - name: download dialogs (OpenRAIL) and filter Masha/neutral
+        run: uv run gs-tts download --dataset dialogs --speaker M --emotion neutral
+      - name: clean (defects and loudness)
+        run: uv run gs-tts clean
+      - name: prepare (stress marks + CTC alignment)
+        run: uv run gs-tts prepare
+      - name: pack prepared features
+        run: tar -cJf prepared.tar.xz -C work prepared
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: prepared
+          path: prepared.tar.xz
+          retention-days: 90
+      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: work/prepared
+          key: prepared-masha-v1
+      - uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830
+        if: always()
+        with:
+          path: work/prepared
+          key: prepared-masha-v1
+      - name: kick off the chunked training
+        run: gh workflow run train-chunk -f target_steps=5000
+        env:
+          GH_TOKEN: ${{ github.token }}
