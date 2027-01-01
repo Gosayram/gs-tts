@@ -48,9 +48,13 @@
 
 | Датасет | Проверено | Приоритет |
 |---|---|---|
-| ToneBooks | 10 профдикторов, MP3 в parquet, ~179 ч train + 9,4 ч val, текст чистый (без цифр/латиницы), `voice_name` = спикер | **высокий**: вторая ступень после dialogs |
-| ESpeech-webinars2 | 850 ч, MP3 44.1 кГц, JSON: `speaker` + `noise_confidence` + `emos_overall` — фильтровать до csv | средний |
-| ToneWebinars | 2054 ч, WAV 48 кГц, **колонки спикера нет**, спонтанная речь с шумом | низкий: только после диаризации |
+| Dialogs (Masha) | 9,9 ч нейтрального, ударения проставлены, OpenRAIL | **старт** |
+| tiny-voca-ru-dataset | 20 287 клипов / 23,8 ч, голоса F/M — родные данные модели, CC-BY-4.0 | **высокий** |
+| ToneBooks / ToneSpeak | 10 профдикторов ~179 ч / ~29 ч с интонациями, Apache-2.0, parquet | высокий (нужен конвертер) |
+| SOVA RuAudiobooksDevices / RuDevices | 298+101 ч, ручная разметка, 99/98 %, 16 кГц wav, CC-BY-4.0 | высокий (тары с Яндекс Диска) |
+| ESpeech webinars / YouTube-сеты | ~1250 ч, apache-2.0, спикер из диаризации | средний (шум вебинаров) |
+| RuLS (SLR96) | ~98 ч аудиокниг, public domain (US) | робастность/оценка |
+| ToneWebinars | 2054 ч, 48 кГц, без спикера | низкий (диаризация) |
 
 ## Протокол качества — измеримый критерий «лучше аналогов»
 
@@ -71,6 +75,9 @@ dur-ratio к эталонной длительности, клиппинг, хв
 ## Дорожная карта
 
 1. ✅ Очистка на Rust (`gs-tts clean`, rayon + symphonia, тесты зелёные)
-2. `gs-tts convert` — parquet → аудио + metadata.csv (arrow-rs)
-3. `gs-tts synth` / `gs-tts eval` — ort + vosk-ASR в Rust, phonemize через python-мост
-4. `gs-tts recipe` — генерация команд train из рецепта + автопрогон eval по чекпоинтам
+2. ✅ Сборка датасета из своих аудиокниг (`gs-tts build-dataset`: Silero VAD на ort +
+   whisper.cpp/Metal через whisper-rs + фильтры темпа/галлюцинаций, LJSpeech-вывод,
+   продолжение по файлам)
+3. `gs-tts convert` — parquet → аудио + metadata.csv (arrow-rs)
+4. `gs-tts synth` / `gs-tts eval` — ort + vosk-ASR в Rust, phonemize через python-мост
+5. `gs-tts recipe` — генерация команд train из рецепта + автопрогон eval по чекпоинтам
