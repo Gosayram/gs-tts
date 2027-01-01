@@ -15,10 +15,8 @@ uv sync --extra train
 echo "=== 0b/4 base model (needed for --init-from) ==="
 uv run gs-tts base
 
-echo "=== 1/4 download (skipped if data/dialogs already present) ==="
-if [ ! -f data/dialogs/metadata.csv ]; then
-  uv run gs-tts download --dataset dialogs --speaker M --emotion neutral
-fi
+echo "=== 1/4 download (snapshot resumes/verifies, then filters Masha/neutral) ==="
+uv run gs-tts download --dataset dialogs --speaker M --emotion neutral
 
 echo "=== 2/4 clean ==="
 nice -n 10 uv run gs-tts clean
