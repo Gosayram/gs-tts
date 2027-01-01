@@ -1,0 +1,94 @@
+# gs-tts — русский TTS-конвейер
+
+Реестр открытых датасетов с проверкой лицензий → скачивание → очистка → ударения →
+дообучение [tiny-voca-ru](https://huggingface.co/egnch/tiny-voca-ru) → ONNX.
+macOS (Apple Silicon) и Linux/NVIDIA.
+
+## Датасеты
+
+| Ключ | Что внутри | Лицензия | Коммерция | Скачивание |
+|---|---|---|---|---|
+| `dialogs` | Masha 9,9 ч / Dima 6,2 ч / Sveta 4,4 ч, ударения проставлены | OpenRAIL | да, с ограничениями | автоматически (HF) |
+| `denis`, `dmitri` | мужские голоса Mozilla, ~2 ч | CC0 | да | вручную (Data Collective, API-ключ), WEBM → WAV через ffmpeg |
+| `librispeech-ru` | аудиокниги LibriVox, ~98 ч | Public domain (US) | да | вручную; сначала проверить качество звука |
+| `ruslan` | большой корпус | CC-BY-NC-SA | **нет** | заблокирован политикой |
+| `balalaika` | большой корпус | CC-BY-NC-ND | **нет** | заблокирован политикой |
+
+Новый датасет — одна запись `DatasetSpec` в `src/gs_tts/registry.py`. Политика fail-closed:
+NC/ND и «other/unknown» останавливают скачивание; лицензия из карточки HF проверяется вместе
+с записью реестра, расхождение даёт предупреждение.
+
+## Быстрый старт
+
+```bash
+uv sync                 # лёгкие зависимости; тесты и ruff работают без PyTorch
+uv run pytest
+
+uv sync --extra train   # стек обучения: torch, librosa, transformers…
+uv run gs-tts download --dataset dialogs --speaker M --emotion neutral
+uv run gs-tts base      # базовая модель + LICENSE/NOTICE в base/
+uv run gs-tts clean     # брак в work/clean/rejected.jsonl
+uv run gs-tts prepare   # ударения и выравнивание → work/prepared
+uv run gs-tts train --device cpu --steps 5000 --save-every 500
+uv run gs-tts export
+uv run gs-tts speak --voice masha --text "На двери старинного замка висел ржавый замок."
+
+# всё одной командой; шаги пропускаются по маркерам .done, обучение продолжается с last.pt:
+uv run gs-tts all --text "Пробная фраза."
+```
+
+Другие голоса: `--speaker D` + `--init-voice M --voice dima`. Эмоции повторяемо: `--emotion neutral --emotion calm`.
+
+## Скорость на Mac и MPS
+
+Замер 20 шагов с включённой тяжёлой фазой:
+
+```bash
+time caffeinate -i uv run gs-tts train --device cpu --steps 20 --save-every 100 --out work/speedtest
+```
+
+Умножьте `elapsed` между шагами 15 и 20 (в логе) на 1000. У Apple GPU одна операция модели
+считает в float64 — без переноса на CPU MPS не заведётся; патч `_pulse_train_and_phase`
+в `tiny_voca_ru/model.py` описан в заметках tiny-voca-ru, затем попробуйте `--device mps`.
+На Intel-маках не проверено: сборки PyTorch в зафиксированных версиях — только Apple Silicon.
+
+## Продолжение после обрыва
+
+`gs-tts train` сам видит `work/run/last.pt` и переходит в режим resume — на любом устройстве:
+начните на Mac, продолжите на арендованной NVIDIA-карте (перенос `work/prepared`, `base/`,
+обратно `work/run/`). CUDA-индекс для чужой машины:
+
+```toml
+[[tool.uv.index]]
+name = "pytorch-cu126"
+url = "https://download.pytorch.org/whl/cu126"
+explicit = true
+
+[tool.uv.sources]
+torch = [{ index = "pytorch-cu126" }]
+```
+
+## Кредиты и лицензии
+
+```bash
+uv run gs-tts credits   # соберёт CREDITS.md из реестра — кладите рядом с моделью в приложении
+```
+
+Условия базовой модели — `base/LICENSE` и `base/NOTICE` после `gs-tts base`.
+
+## Разработка
+
+```bash
+uv run ruff check --fix . && uv run ruff format .
+uv run mypy src tests
+pre-commit install
+```
+
+CI (`.github/workflows/ci.yml`): ruff + mypy strict + pytest на push/PR.
+`Dockerfile` — инференс на onnxruntime, зависимости через `uv sync --frozen --no-dev`.
+
+## Ограничения
+
+- Полное скачивание `dialogs` ~5,6 ГБ; фильтр по голосу идёт после скачивания всего репозитория
+  (shortcut: имена файлов не гарантированы — уточните раскладку и добавьте `allow_patterns`).
+- `clean` не перекодирует и не ресемплирует: только брак-флаги и громкость; WEBM сначала через ffmpeg.

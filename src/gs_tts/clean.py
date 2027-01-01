@@ -1,0 +1,112 @@
+"""Очистка аудио: границы длительности, клиппинг, тишина, громкость к цели.
+
+Только numpy + soundfile — чистый venv без torch. Звук не перекодируется и не
+ресемплируется: выравнивание громкости усилениям и брак-флаги.
+"""
+
+from __future__ import annotations
+
+import csv
+import json
+import math
+from dataclasses import asdict, dataclass
+from pathlib import Path
+
+import numpy as np
+import soundfile as sf
+from numpy.typing import NDArray
+
+TARGET_RMS_DB = -20.0  # целевая громкость речи
+PEAK_GUARD = 0.99  # усиление не поднимает пик выше этого
+MIN_DUR = 1.0  # сек
+MAX_DUR = 15.0  # сек
+CLIP_PEAK = 0.995  # пик выше этого — клиппинг
+SILENT_DB = -60.0  # RMS тише этого — тишина
+
+_OK_FORMATS = {".wav", ".flac", ".ogg"}
+
+
+@dataclass(frozen=True, slots=True)
+class Verdict:
+    id: str
+    src: str
+    out: str  # имя файла в выходной папке; "" если отбраковано
+    gain_db: float
+    peak_db: float
+    rms_db: float
+    ok: bool
+    reasons: list[str]
+
+
+def _db(x: float) -> float:
+    return 20.0 * math.log10(max(x, 1e-9))
+
+
+def analyze(path: Path) -> tuple[NDArray[np.float32], int, float, float]:
+    """Моно-волна, частота, пик и RMS исходного файла."""
+    wave, sr = sf.read(path, dtype="float32", always_2d=True)
+    mono = wave.mean(axis=1).astype(np.float32)
+    peak = float(np.max(np.abs(mono))) if mono.size else 0.0
+    rms = float(np.sqrt(np.mean(mono.astype(np.float64) ** 2))) if mono.size else 0.0
+    return mono, int(sr), peak, rms
+
+
+def clean_file(idx: int, src: Path, out_dir: Path) -> Verdict:
+    """Проверяет один файл, при браке ставит флаг, иначе приводит громкость к TARGET_RMS_DB."""
+    name = f"{idx:06d}.wav"
+    if src.suffix.lower() not in _OK_FORMATS:
+        return Verdict(name, str(src), "", 0.0, 0.0, 0.0, False, ["unsupported_format"])
+    wave, sr, peak, rms = analyze(src)
+    dur = len(wave) / sr if sr else 0.0
+    peak_db, rms_db = _db(peak), _db(rms)
+    reasons: list[str] = []
+    if not MIN_DUR <= dur <= MAX_DUR:
+        reasons.append("duration_out_of_range")
+    if rms_db < SILENT_DB:
+        reasons.append("silent")
+    if peak >= CLIP_PEAK:
+        reasons.append("clipping")
+    gain_db = 0.0
+    if not reasons:
+        gain_db = min(TARGET_RMS_DB - rms_db, _db(PEAK_GUARD) - peak_db)
+        out_wave = wave
+        if abs(gain_db) >= 0.1:
+            out_wave = (wave * 10 ** (gain_db / 20)).astype(np.float32)
+        sf.write(out_dir / name, out_wave, sr, subtype="PCM_16")
+    return Verdict(
+        name,
+        str(src),
+        "" if reasons else name,
+        round(gain_db, 2),
+        round(peak_db, 1),
+        round(rms_db, 1),
+        not reasons,
+        reasons,
+    )
+
+
+def clean_metadata(metadata_csv: Path, audio_root: Path, out_dir: Path) -> str:
+    """Очищает metadata.csv: брак в rejected.jsonl, итог в metadata.csv и manifest.json."""
+    out_dir.mkdir(parents=True, exist_ok=True)
+    with metadata_csv.open(encoding="utf-8", newline="") as f:
+        rows = list(csv.DictReader(f))
+    verdicts = [clean_file(i, audio_root / r["audio"], out_dir) for i, r in enumerate(rows)]
+    kept = [
+        {"audio": v.out, "text": r["text"], "speaker": r["speaker"]}
+        for r, v in zip(rows, verdicts, strict=True)
+        if v.ok
+    ]
+    rejected = [asdict(v) for v in verdicts if not v.ok]
+    (out_dir / "rejected.jsonl").write_text(
+        "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rejected), encoding="utf-8"
+    )
+    (out_dir / "manifest.json").write_text(
+        json.dumps([asdict(v) for v in verdicts], ensure_ascii=False, indent=1), encoding="utf-8"
+    )
+    with (out_dir / "metadata.csv").open("w", encoding="utf-8", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=["audio", "text", "speaker"])
+        w.writeheader()
+        w.writerows(kept)
+    return (
+        f"очищено {len(kept)}, отбраковано {len(rejected)} — причины в {out_dir / 'rejected.jsonl'}"
+    )
