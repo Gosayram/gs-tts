@@ -22,7 +22,7 @@ macOS (Apple Silicon) and Linux/NVIDIA.
 |---|---|---|---|---|
 | `dialogs` | Masha 9.9 h / Dima 6.2 h / Sveta 4.4 h, stress marks applied | OpenRAIL | yes, with restrictions | automatic (HF) |
 | `denis`, `dmitri` | male Mozilla voices, ~2 h | CC0 | yes | manual (Data Collective, API key), WEBM → WAV via ffmpeg |
-| `librispeech-ru` | LibriVox audiobooks, ~98 h | Public domain (US) | yes | manual; verify audio quality first |
+| `librispeech-ru` | LibriVox audiobooks, ~98 h | Public domain (US) | yes | downloaded; NeMo JSONL manifests (train/dev/test) |
 | `tonebooks`, `tonewebinars` | Vikhrmodels audiobooks and webinars | Apache-2.0 | yes | automatic (HF); parquet → metadata.csv conversion |
 | `espeech-webinars` | webinars, ~800 h | Apache-2.0 | yes | manual (tar ~70 GB in parts) |
 | `common-voice-ru` | Mozilla crowdsourced | CC0 | yes | manual (gated on HF) |

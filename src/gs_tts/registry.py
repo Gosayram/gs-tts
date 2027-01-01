@@ -92,7 +92,8 @@ DATASETS: dict[str, DatasetSpec] = {
         name="Russian LibriSpeech — LibriVox, ~98 h",
         repo="",
         license="public-domain",
-        note="public domain (US); verify audio quality before training",
+        note="98.2 h verified on disk: NeMo JSONL manifests (train 54.5k clips / 92.8 h)"
+        " + dev/test; text_no_preprocessing keeps punctuation",
     ),
     "tonebooks": DatasetSpec(
         key="tonebooks",
